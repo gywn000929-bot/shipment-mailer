@@ -145,6 +145,7 @@ async function runOrder() {
     if (!ORD.vends.length) log(`[확인] ERP 파일의 거래처명(${ORD.vendNames.join(", ")})을 설정 업체에서 찾지 못했습니다. 품목 코드가 같은 줄만 봅니다. 확인 메일은 만들지 않습니다.`, "warn");
     const nShort = ORD.rows.filter((r) => ORD.months.some((m) => r.sugg[m])).length;
     log(`[점검] ${ORD.vends.join(", ") || "업체 미확인"} · 대상 ${ORD.rows.length}품목 · 부족(추가 발주 추천) ${nShort}품목${ORD.onlyErp.length ? ` · 리스트에 없는 ERP 품목 ${ORD.onlyErp.length}개(이번 리스트에 필요 없음)` : ""}`, "ok");
+    if (typeof workLog === "function") workLog("ordchk", ORD.vends.join(",") || ORD.vendNames.join(","), `${ORD.vends.join(", ") || ORD.vendNames.join(", ") || "업체 미확인"} 발주 점검 · ${ORD.rows.length}품목 · 추가 발주 추천 ${nShort}품목`);
     renderOrder(); ordMakeMail();
     setStatus("완료");
   } catch (e) { console.error(e); log("[오류] " + (e.message || e), "err"); setStatus("오류"); }
