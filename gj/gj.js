@@ -1,4 +1,4 @@
-/* 계장님 전용 화면(gj/) 공통: 위쪽 메뉴, 날짜·주차, 복사, 저장, 설정 파일 읽기 */
+/* 업무 도우미 화면(gj/) 공통 — 홈(gj/index.html)은 남효주·계장님이 같이 쓴다: 위쪽 메뉴, 날짜·주차, 복사, 저장, 설정 파일 읽기 */
 "use strict";
 const GJ_PAGES = [
   ["index.html", "🏠 홈"], ["today.html", "✅ 오늘 할 일"], ["sent.html", "📨 보낸 메일"], ["replies.html", "💬 회신 추적"], ["look.html", "🔍 업체별 품목"], ["diff.html", "🔀 리스트 비교"],
@@ -33,7 +33,7 @@ async function gjCopy(text, msg = "복사했습니다") {
 function gjHeader(title, sub) {
   const here = location.pathname.split("/").pop() || "index.html";
   const top = document.createElement("div"); top.className = "top";
-  top.innerHTML = `<div class="in"><h1>${escG(title)}</h1><span class="sub">${escG(sub || "")}</span><span class="sp"></span><a class="home" href="index.html">계장님 홈</a></div>`;
+  top.innerHTML = `<div class="in"><h1>${escG(title)}</h1><span class="sub">${escG(sub || "")}</span><span class="sp"></span><a class="home" href="index.html">🏠 홈</a></div>`;
   const nav = document.createElement("nav"); nav.className = "gn";
   nav.innerHTML = `<div class="in">${GJ_PAGES.map(([h, t]) => `<a href="${h}" class="${h === here ? "on" : ""}">${t}</a>`).join("")}</div>`;
   document.body.prepend(nav); document.body.prepend(top);
