@@ -7,7 +7,7 @@
 <script src="js/config.js?v=8" defer></script>
 <script src="js/inbound.js?v=12" defer></script>
 <script src="js/jst_codes.js?v=2" defer></script>
-<script src="js/inbound_jst.js?v=2" defer></script>
+<script src="js/inbound_jst.js?v=3" defer></script>
 <style>
 :root{--bg:#f4f6fa;--card:#fff;--line:#e3e7ee;--txt:#1f2937;--mut:#6b7280;--pri:#2563eb;--pri2:#1d4ed8;--ok:#16a34a;--warn:#d97706;--err:#dc2626;--chip:#eef2ff}
 *{box-sizing:border-box}body{margin:0;font-family:'Aptos','Pretendard Variable',Pretendard,-apple-system,BlinkMacSystemFont,system-ui,'Segoe UI',Roboto,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;text-rendering:optimizeLegibility;letter-spacing:-0.01em;background:var(--bg);color:var(--txt);font-size:14px}
@@ -83,7 +83,7 @@ a.btn{display:inline-block;border-radius:10px;padding:6px 10px;font-size:13px;ba
    <div id="jstFc"></div></div>
   <div class="row" style="margin-top:12px"><b>② JST 출하 리스트 붙여넣기</b></div>
   <textarea id="jstPaste" rows="7" style="width:100%;margin-top:8px;border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit" placeholder="메일의 표를 CODE 칸부터 수량 칸까지 드래그해 복사(Ctrl+C) → 여기에 붙여넣기(Ctrl+V)&#10;예) 66910000	PWAP-10V-WGL1	DE-TECH	28,000"></textarea>
-  <div class="row"><label>공장</label><select id="jstFac"><option>F1</option><option selected>F2</option><option>F5</option></select>
+  <div class="row"><span id="jstFacWrap"><label>공장</label> <select id="jstFac"><option>F1</option><option selected>F2</option><option>F5</option></select></span><span class="hint" id="jstFacAuto" style="display:none">공장: 주간 리스트에서 자동</span>
    <button class="pri" id="btnJstAdd">입고 목록에 넣기</button><button id="btnJstClear">지우기</button>
    <span class="sp" style="flex:1"></span><span class="hint" id="jstCodeInfo"></span><button class="sm" id="btnJstCode" title="jst_코드.xlsx (ITEM CD · CODE · ITEM NM 열) 새 파일 넣기">코드표 바꾸기</button><button class="sm" id="btnJstReset" style="display:none">기본 코드표로</button>
    <input type="file" id="jstCodeFile" accept=".xlsx,.xls" hidden></div>

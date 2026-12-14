@@ -10,7 +10,8 @@
       JST 8자리 CODE → 대아 ITEM CD(M코드)·ITEM NM으로 바꿔 입고 파일 목록에 JST 한 업체로 넣는다.
       - 수량 칸이 "84000미정"처럼 숫자+글자면 요청 수량은 숫자, 입고수량은 비워 두고 경고한다.
       - 맨 아래 합계 줄(코드 없음)과 머리글 줄은 건너뛴다.
-      - ①이 있으면 품목별 예상 ↔ JST 출하를 대조하고, 공장은 주간 리스트에서 그 품목이 있는 공장으로 넣는다.
+      - ①이 있으면 품목별 예상 ↔ JST 출하를 대조하고, 공장은 주간 리스트에서 그 품목이 있는 공장으로 넣는다(공장 고르는 칸을 숨김).
+     리스트에 없거나 여러 공장에 있는 품목만 F2로 넣고 경고한다. ①이 없을 때만 공장을 고른다.
    코드표: js/jst_codes.js (jst_코드.xlsx). 화면에서 새 코드표 엑셀을 넣으면 이 PC(localStorage)가 기억해 먼저 쓴다. */
 "use strict";
 const LS_JST = "inb_jst_codes_v1";
@@ -102,6 +103,7 @@ async function loadJstWeekly(f) {
     const sel = $("jstH"); sel.innerHTML = `<option value="0">AIR만</option>` + fc.etds.map((e, k) => `<option value="${k + 1}">AIR + ${k + 1}주 (~${esc(e)})</option>`).join("");
     sel.value = String(Math.min(1, fc.etds.length));
     $("jstFcBox").style.display = "";
+    $("jstFacWrap").style.display = "none"; $("jstFacAuto").style.display = "";   // 공장은 주간 리스트에서 정하므로 고르지 않는다
     renderJst();
   } catch (e) { console.error(e); toast(`${f.name}: 읽지 못했습니다 (${e.message || e})`); }
 }
@@ -136,7 +138,7 @@ function jstVendor() { return (typeof matchAlias === "function" && matchAlias("J
 function addJstPaste() {
   const { date, rows } = parseJstPaste($("jstPaste").value);
   if (!rows.length) { toast("JST CODE(8자리 숫자)로 시작하는 줄을 찾지 못했습니다. 메일의 표를 CODE부터 수량까지 복사해 붙여넣어 주세요."); return; }
-  const map = jstCodes(), facSel = $("jstFac").value, miss = [], noCd = [], tbd = [], multi = [];
+  const map = jstCodes(), facSel = $("jstFac").value, miss = [], noCd = [], tbd = [], multi = [], notIn = [];
   const fcFac = {};
   if (JST.fc) for (const it of JST.fc.items) (fcFac[up(it.cd)] = fcFac[up(it.cd)] || new Set()).add(it.fac);
   const out = rows.map((r) => {
@@ -145,6 +147,7 @@ function addJstPaste() {
     if (r.tbd) tbd.push(`${r.code} ${r.name} (${r.raw})`);
     const fs = cd && fcFac[up(cd)] ? [...fcFac[up(cd)]].filter(Boolean) : [];
     if (fs.length > 1) multi.push(`${hit[1]}: ${fs.join("·")}`);
+    if (JST.fc && cd && !fs.length) notIn.push(hit[1] || r.name);
     return { fac: fs.length === 1 ? fs[0] : facSel, cd, maker: "JST", nm: hit ? hit[1] || r.name : r.name, req: r.qty, recv: r.tbd ? null : r.qty, jst: r.code };
   });
   JST.paste = rows;
@@ -153,7 +156,8 @@ function addJstPaste() {
     note: [miss.length && `코드표에 없는 CODE ${miss.length}개: ${miss.join(", ")} → ITEM CD가 비어 있습니다`,
            noCd.length && `코드표에 M코드가 비어 있는 CODE: ${noCd.join(", ")}`,
            tbd.length && `수량 미정: ${tbd.join(", ")} → 입고수량 칸을 비워 두었습니다. 확정 수량을 적어 주세요`,
-           multi.length && `주간 리스트에서 여러 공장에 있는 품목은 고른 공장(${facSel})으로 넣었습니다: ${multi.join(", ")}`].filter(Boolean) });
+           multi.length && `주간 리스트에서 여러 공장에 있는 품목은 ${facSel}로 넣었습니다(맞는지 확인): ${multi.join(", ")}`,
+           notIn.length && `주간 리스트에 없는 품목은 ${facSel}로 넣었습니다(맞는지 확인): ${notIn.join(", ")}`].filter(Boolean) });
   const total = out.reduce((s, r) => s + (r.recv || 0), 0), tbdSum = out.filter((r) => r.recv == null).reduce((s, r) => s + r.req, 0);
   $("jstMsg").innerHTML = `<b>${out.length}줄</b> 넣음 · 확정 합계 ${fmtNum(total)}${tbdSum ? ` (미정 ${fmtNum(tbdSum)} 별도)` : ""} · 공장 ${JST.fc ? "주간 리스트 기준" : esc(facSel)} · 업체 ${esc(vendor)}${miss.length + noCd.length ? ` · <span class="warn">M코드 못 찾음 ${miss.length + noCd.length}</span>` : ""}${tbd.length ? ` · <span class="warn">미정 ${tbd.length}</span>` : ""} — 아래 목록에서 확인하고 받기`;
   renderInbound(); renderJst();
