@@ -15,7 +15,7 @@
 <script src="js/mailtext.js?v=8" defer></script>
 <script src="js/internal.js?v=1" defer></script>
 <script src="js/order.js?v=4" defer></script>
-<script src="js/ui.js?v=33" defer></script>
+<script src="js/ui.js?v=34" defer></script>
 <style>
 :root{--bg:#f4f6fa;--card:#fff;--line:#e3e7ee;--txt:#1f2937;--mut:#6b7280;--pri:#2563eb;--pri2:#1d4ed8;--ok:#16a34a;--warn:#d97706;--err:#dc2626;--chip:#eef2ff}
 *{box-sizing:border-box}body{margin:0;font-family:'Aptos','Pretendard Variable',Pretendard,-apple-system,BlinkMacSystemFont,system-ui,'Segoe UI',Roboto,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;text-rendering:optimizeLegibility;letter-spacing:-0.01em;background:var(--bg);color:var(--txt);font-size:14px}
@@ -65,7 +65,20 @@ button.pri{background:var(--pri);color:#fff}button.pri:hover{background:var(--pr
 .mtWin .chg,.mtSubj.chg,#mtCc.chg{background:#fffbeb}
 .menu{position:relative}.menu>summary{list-style:none;cursor:pointer}.menu>summary::-webkit-details-marker{display:none}
 .menuBox{position:absolute;right:0;top:calc(100% + 6px);z-index:20;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.12);padding:10px;display:flex;flex-direction:column;gap:6px;min-width:300px;max-height:calc(100vh - 90px);overflow-y:auto}
-.menuBox .btn,.menuBox button{text-align:left}.menuSec{font-size:12px;font-weight:700;color:#4b5563;margin:6px 2px 0}.menuSec:first-child{margin-top:0}.menuCfg{border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:4px}
+.menuBox .btn,.menuBox button{text-align:left}.menuSec{font-size:12px;font-weight:700;color:#4b5563;margin:0 2px 2px}
+/* ☰ 더보기 2열 (2026-12-14) */
+.menuBox{display:grid;grid-template-columns:repeat(2,minmax(250px,1fr));column-gap:14px;row-gap:6px;min-width:0;width:max-content;max-width:calc(100vw - 32px)}
+html:not(.me) .menuBox{grid-template-columns:minmax(260px,1fr)}
+.menuCol,.menuGrp{display:flex;flex-direction:column;gap:6px}.menuCol{gap:12px}
+.menuBox .menuCfg{grid-column:1/-1}
+@media(max-width:700px){.menuBox{grid-template-columns:minmax(240px,1fr)}}
+/* 자주 쓰는 도구 탭 (2026-12-14) */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;padding:8px 24px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:15}
+.tabs a{padding:8px 14px;border-radius:8px;text-decoration:none;color:#1f2937;font-weight:600;font-size:14px;border:1px solid transparent}
+.tabs a:hover{background:#f1f5f9;border-color:#cbd5e1}
+.tabs a.on{background:#2E5C8A;color:#fff}
+html:not(.me) .tabs [data-me]{display:none}
+header .btn.soloOnly{display:none}.menuCfg{border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:4px}
 .modeRow{display:flex;gap:10px;flex-wrap:wrap}
 .dropAll{position:fixed;inset:0;z-index:50;background:rgba(37,99,235,.12);border:4px dashed var(--pri);display:none;align-items:center;justify-content:center;font-size:22px;font-weight:bold;color:var(--pri2);pointer-events:none}.dropAll.on{display:flex}
 .drop.big{padding:28px 16px;font-size:15px}
@@ -138,39 +151,57 @@ html:not(.me) .menuBox [data-me]{display:none}
 <header><h1 id="appTitle">📮 대아홀딩스 메일 작성기</h1><span class="badge" id="whoBadge">설정 불러오는 중…</span><span class="sp"></span>
 <a class="btn sm soloOnly" id="lnkMain" href="index.html">📮 메일 작성기로</a><button id="btnMailText" class="sm" title="메일 제목·본문·서명을 Outlook 새 메일 창처럼 고칩니다">✉ 메일 문구 고치기</button><button id="btnEdit" class="sm" title="업체 메일 주소를 고칩니다">🏢 업체 주소</button>
 <details class="menu"><summary class="btn sm">☰ 더보기</summary><div class="menuBox">
- <span class="menuSec">매주 자주 쓰는 것</span>
- <a class="btn sm" id="lnkMenuMain" href="index.html">📮 메일 작성기</a>
- <a class="btn sm" href="list.html">📋 주간 리스트 만들기</a>
- <a class="btn sm" href="inbound.html">📥 입고 파일 만들기</a>
- <a class="btn sm" href="balju.html">🧮 발주 점검 (따로 열기)</a>
- <a data-me class="btn sm" href="gyejang.html">📨 계장님께 메일 (따로 열기)</a>
- <a data-me class="btn sm" href="check.html">📝 수주 등록 확인</a>
- <a class="btn sm" href="chulgo.html">🚢 출고 점검</a>
- <a data-me class="btn sm" id="lnkTodo" href="kim.html">📅 이번 주 할 일</a>
- <span class="menuSec" data-me>점검 · 대조</span>
- <a data-me class="btn sm" href="yeonho.html">🔩 연호 발주 · 점검</a>
- <a data-me class="btn sm" href="ket.html">📦 KET 대기건 · 파렛트</a>
- <a data-me class="btn sm" href="pallet.html">🧱 파렛트 수량 취합</a>
- <a data-me class="btn sm" href="match.html">🔎 업체 미납 대사</a>
- <a data-me class="btn sm" href="invoice.html">🧾 인보이스 수량 대조</a>
- <span class="menuSec" data-me>보조 도구</span>
- <a data-me class="btn sm" href="mailbox.html">✉ 메일 문구 보관함</a>
- <a data-me class="btn sm" href="tools.html">🧰 작은 도구</a>
- <a data-me class="btn sm" href="monthly.html">📈 차월 선박 요청 현황</a>
- <a data-me class="btn sm" href="gj/index.html">🏠 계장님 홈 (계장님 화면 미리보기)</a>
- <a data-me class="btn sm" href="mine.html">🗂 내 도구 모음 (전체)</a>
- <span class="menuSec" data-me>도움말</span>
- <button id="btnFirst" data-me class="sm">🔰 처음 확인 (내 PC에서 메일이 잘 열리는지)</button>
- <button id="btnHelp" data-me class="sm">❓ 사용법</button>
- <a data-me class="btn sm" id="lnkGuide" href="guide.html" target="_blank" rel="noopener">📖 자세한 안내 (새 창)</a>
+ <div class="menuCol">
+  <div class="menuGrp"><span class="menuSec">매주 자주 쓰는 것</span>
+   <a class="btn sm" id="lnkMenuMain" href="index.html">📮 메일 작성기</a>
+   <a class="btn sm" href="list.html">📋 주간 리스트 만들기</a>
+   <a class="btn sm" href="inbound.html">📥 입고 파일 만들기</a>
+   <a class="btn sm" href="balju.html">🧮 발주 점검 (따로 열기)</a>
+   <a data-me class="btn sm" href="gyejang.html">📨 계장님께 메일 (따로 열기)</a>
+   <a data-me class="btn sm" href="check.html">📝 수주 등록 확인</a>
+   <a class="btn sm" href="chulgo.html">🚢 출고 점검</a>
+   <a data-me class="btn sm" id="lnkTodo" href="kim.html">📅 이번 주 할 일</a>
+  </div>
+  <div class="menuGrp" data-me><span class="menuSec">도움말</span>
+   <button id="btnFirst" data-me class="sm">🔰 처음 확인 (내 PC에서 메일이 잘 열리는지)</button>
+   <button id="btnHelp" data-me class="sm">❓ 사용법</button>
+   <a data-me class="btn sm" id="lnkGuide" href="guide.html" target="_blank" rel="noopener">📖 자세한 안내 (새 창)</a>
+  </div>
+ </div>
+ <div class="menuCol" data-me>
+  <div class="menuGrp" data-me><span class="menuSec">점검 · 대조</span>
+   <a data-me class="btn sm" href="yeonho.html">🔩 연호 발주 · 점검</a>
+   <a data-me class="btn sm" href="ket.html">📦 KET 대기건 · 파렛트</a>
+   <a data-me class="btn sm" href="pallet.html">🧱 파렛트 수량 취합</a>
+   <a data-me class="btn sm" href="match.html">🔎 업체 미납 대사</a>
+   <a data-me class="btn sm" href="invoice.html">🧾 인보이스 수량 대조</a>
+  </div>
+  <div class="menuGrp" data-me><span class="menuSec">보조 도구</span>
+   <a data-me class="btn sm" href="mailbox.html">✉ 메일 문구 보관함</a>
+   <a data-me class="btn sm" href="tools.html">🧰 작은 도구</a>
+   <a data-me class="btn sm" href="monthly.html">📈 차월 선박 요청 현황</a>
+   <a data-me class="btn sm" href="gj/index.html">🏠 계장님 홈 (계장님 화면 미리보기)</a>
+   <a data-me class="btn sm" href="mine.html">🗂 내 도구 모음 (전체)</a>
+  </div>
+ </div>
  <div class="menuCfg"><label class="hint">설정 파일</label>
   <select id="config"><option value="config.xlsx">config.xlsx (남효주)</option><option value="config_kim.xlsx">config_kim.xlsx (김민지 계장)</option><option value="__file__">내 PC의 설정 파일 올리기…</option></select>
   <input type="file" id="configFile" accept=".xlsx" style="display:none"><span class="hint" id="cfgInfo">설정 불러오는 중…</span></div>
 </div></details></header>
+<nav class="tabs" id="tabs" aria-label="자주 쓰는 도구">
+ <a href="index.html" data-tab="main">📮 메일 작성기</a>
+ <a href="list.html">📋 주간 리스트</a>
+ <a href="inbound.html">📥 입고 파일</a>
+ <a href="balju.html" data-tab="ord">🧮 발주 점검</a>
+ <a href="gyejang.html" data-tab="int" data-me>📨 계장님께 메일</a>
+ <a href="check.html" data-me>📝 수주 등록 확인</a>
+</nav>
+<script>(function(){var q=new URLSearchParams(location.search),s=q.get("solo"),w=q.get("who"),t=s==="ord"?"ord":s==="int"?"int":"main";
+document.querySelectorAll("#tabs a").forEach(function(a){if(a.dataset.tab===t)a.className="on";if(a.dataset.tab==="main"&&w)a.href="index.html?who="+encodeURIComponent(w)})})();</script>
 <div class="notice" id="notice" hidden><span><b>12/12 화면 색과 모양이 바뀌었습니다.</b> 메뉴 위치, 기능, 메일 내용은 그대로예요.</span><button type="button" id="btnNotice">알겠어요</button></div>
-<script>/* 바뀐 점 알림 띠: 한 번 닫으면 이 PC에서는 다시 안 보임. 새 알림을 띄우려면 NOTICE_ID와 문구를 바꾼다 */
+<script>/* 바뀐 점 알림 띠: 한 번 닫으면 이 PC에서는 다시 안 보임. 새 알림을 띄우려면 NOTICE_ID·문구·UNTIL(이 날짜가 지나면 자동으로 안 보임)을 바꾼다 */
 (function () { var NOTICE_ID = "notice_20261212", n = document.getElementById("notice"); var seen = false; try { seen = localStorage.getItem(NOTICE_ID) === "1"; } catch (e) {}
-  if (!seen) n.hidden = false; document.getElementById("btnNotice").onclick = function () { n.hidden = true; try { localStorage.setItem(NOTICE_ID, "1"); } catch (e) {} }; })();</script>
+  var UNTIL = "2026-12-13"; if (!seen && new Date().toISOString().slice(0, 10) <= UNTIL) n.hidden = false; document.getElementById("btnNotice").onclick = function () { n.hidden = true; try { localStorage.setItem(NOTICE_ID, "1"); } catch (e) {} }; })();</script>
 <main>
 <div class="full" id="pendingBar" style="display:none"><span id="pendingText"></span>
  <button class="pri sm" id="btnDlCfg">설정 파일 받아서 올리기</button><button class="sm" id="btnDiscard">이 PC 변경 버리기</button></div>
