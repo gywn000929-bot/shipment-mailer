@@ -419,7 +419,12 @@ async function listBytes() {
   } catch (e) { console.error(e); }
   return bytes;
 }
-function listFileName() { const d = BUILD.out.etd[0] ? BUILD.out.etd[0].replace(/^ETD\s*/i, "").replace(/\s+/g, "-") : fmtDate(new Date()); return `선박 및 에어리스트_ETD ${d}.xlsx`; }
+// 파일 이름: 매크로·메일과 같은 "12월 3째주 선박 및 에어리스트의 건.xlsx". 주는 첫 ETD(이번 주 금요일)가 들어 있는 주, 날짜를 못 읽으면 오늘이 든 주
+function listFileName() {
+  const d = BUILD.out.etd[0] ? toDate(BUILD.out.etd[0].replace(/^ETD\s*/i, "").trim()) : null, t = d || new Date();
+  const [month, week] = weekLabel(addDays(new Date(t.getFullYear(), t.getMonth(), t.getDate()), -((t.getDay() + 6) % 7)));
+  return `${month}월 ${week}째주 선박 및 에어리스트의 건.xlsx`;
+}
 
 // ---------------------------------------------------------------- 화면
 const KIND_KO = { sea: "선박 요청", air: "에어 리포트", bal: "전산 Balance/Stock", vendor: "거래처 표" };
