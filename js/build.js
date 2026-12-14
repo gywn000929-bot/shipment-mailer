@@ -398,6 +398,7 @@ function listWorkbook(o) {
     XLSX.utils.book_append_sheet(wb, ws, "선박");
     wb.Workbook = { Names: [{ Name: "_xlnm.Print_Titles", Sheet: 0, Ref: "'선박'!$1:$1" }] };   // 인쇄할 때 쪽마다 머리줄
   }
+  let banjang = null;   // 반장님 시트는 거래처코드 다음에(매크로 파일과 같은 순서)
   if (o.air.length) {
     const hdr = ["FAC", "Item cd", "Maker", "Part Name", "Purchase request", `선박 ${(o.etd[0] || "첫 ETD").replace(/^ETD\s*/i, "")}`, "BALANCE", "STOCK", "BALANCE 1", "B-R", "Short Del.", "NEED ETD", "REMARK", "거래처명(매칭)"];
     const aoa = [hdr.map((h) => cell(h, { bold: true, align: "center", bg: "FFFFFF" }))];
@@ -412,8 +413,21 @@ function listWorkbook(o) {
     const ws = XLSX.utils.aoa_to_sheet(aoa);
     ws["!cols"] = [5, 14, 14, 34, 14, 13, 11, 11, 11, 11, 12, 12, 16, 24].map((w) => ({ wch: w }));
     XLSX.utils.book_append_sheet(wb, ws, "Air");
+    // 반장님 시트(월요일 리스트): 에어 중 NEED ETD가 URGENT인 품목 전부 + 아래 업체는 납기 관계없이 전부. 업체·품목명 순.
+    // Pallet No·대기 칸은 반장님이 채우도록 비워 둔다.
+    const bj = o.air.filter((r) => /URGENT/i.test(clean(r.need)) || BANJANG_MAKERS.test(clean(r.maker)))
+      .slice().sort((a, b) => clean(a.maker).localeCompare(clean(b.maker)) || clean(a.nm).localeCompare(clean(b.nm)));
+    if (bj.length) {
+      const bh = ["FAC", "Item cd", "Maker", "Part Name", "Purchase request", "STOCK", "Pallet No", "대기", "Short Del.", "NEED ETD"];
+      const ba = [bh.map((h) => cell(h, { bold: true, align: "center", bg: "FFFFFF" }))];
+      for (const r of bj) ba.push([cell(r.fac, { align: "center", bg: FAC[r.fac] }), cell(r.cd), cell(r.maker), cell(r.nm), num(r.req, { bold: true }), num(r.sto), cell(""), cell(""), dv(r.short, r.shortS), dv(r.need, r.needS)]);
+      const bw = XLSX.utils.aoa_to_sheet(ba);
+      bw["!cols"] = [5, 14, 14, 34, 14, 11, 12, 10, 12, 12].map((w) => ({ wch: w }));
+      banjang = bw;
+    }
   }
   if (o.vt) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(o.vt.rows), "거래처코드");
+  if (banjang) XLSX.utils.book_append_sheet(wb, banjang, "반장님");
   for (const b of BUILD.inputs.filter((x) => x.kind === "bal" && x.slot)) if (!wb.SheetNames.includes(b.slot)) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(b.rows.map((r) => (r || []).slice(0, 12))), b.slot);
   return wb;
 }
@@ -430,6 +444,8 @@ async function listBytes() {
   } catch (e) { console.error(e); }
   return bytes;
 }
+// 반장님 시트에 납기 관계없이 넣는 업체(MAKER). YAXAKI는 YAZAKI로도 받는다.
+const BANJANG_MAKERS = /^(HAENGSUNG|KYOCERA|YA[XZ]AKI|KUM|AMPHENOL|KET|HIROSE)$/i;
 // 파일 이름: 매크로·메일과 같은 "12월 3째주 선박 및 에어리스트의 건.xlsx". 주는 첫 ETD(이번 주 금요일)가 들어 있는 주, 날짜를 못 읽으면 오늘이 든 주
 function listFileName() {
   const d = BUILD.out.etd[0] ? toDate(BUILD.out.etd[0].replace(/^ETD\s*/i, "").trim()) : null, t = d || new Date();
