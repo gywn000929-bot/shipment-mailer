@@ -64,7 +64,7 @@ button.pri{background:var(--pri);color:#fff}button.pri:hover{background:var(--pr
 .mtTbl{margin-top:6px;padding:8px;border-radius:6px;background:#e2e8f0;color:#475569;font-size:.92em}.mtPen{font-weight:normal;color:var(--pri2);font-size:11px;margin-left:4px}
 .mtWin .chg,.mtSubj.chg,#mtCc.chg{background:#fffbeb}
 .menu{position:relative}.menu>summary{list-style:none;cursor:pointer}.menu>summary::-webkit-details-marker{display:none}
-.menuBox{position:absolute;right:0;top:calc(100% + 6px);z-index:20;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.12);padding:10px;display:flex;flex-direction:column;gap:6px;min-width:300px}
+.menuBox{position:absolute;right:0;top:calc(100% + 6px);z-index:20;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.12);padding:10px;display:flex;flex-direction:column;gap:6px;min-width:300px;max-height:calc(100vh - 90px);overflow-y:auto}
 .menuBox .btn,.menuBox button{text-align:left}.menuCfg{border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:4px}
 .modeRow{display:flex;gap:10px;flex-wrap:wrap}
 .dropAll{position:fixed;inset:0;z-index:50;background:rgba(37,99,235,.12);border:4px dashed var(--pri);display:none;align-items:center;justify-content:center;font-size:22px;font-weight:bold;color:var(--pri2);pointer-events:none}.dropAll.on{display:flex}
@@ -147,6 +147,8 @@ html:not(.me) .menuBox [data-me]{display:none}
  <a class="btn sm" href="inbound.html">📥 입고 파일 만들기</a>
  <a class="btn sm" href="balju.html">🧮 발주 점검 (따로 열기)</a>
  <a class="btn sm" href="chulgo.html">🚢 출고 점검</a>
+ <a data-me class="btn sm" href="check.html">📝 수주 등록 확인</a>
+ <a data-me class="btn sm" href="yeonho.html">🔩 연호 발주 · 점검</a>
  <a data-me class="btn sm" href="ket.html">📦 KET 대기건 · 파렛트</a>
  <a data-me class="btn sm" href="pallet.html">🧱 파렛트 수량 취합</a>
  <a data-me class="btn sm" href="match.html">🔎 업체 미납 대사</a>
@@ -155,6 +157,8 @@ html:not(.me) .menuBox [data-me]{display:none}
  <a data-me class="btn sm" href="invoice.html">🧾 인보이스 수량 대조</a>
  <a data-me class="btn sm" href="monthly.html">📈 차월 선박 요청 현황</a>
  <a data-me class="btn sm" href="gyejang.html">📨 계장님께 메일 (따로 열기)</a>
+ <a data-me class="btn sm" href="gj/index.html">🏠 계장님 홈 (계장님 화면 미리보기)</a>
+ <a data-me class="btn sm" href="mine.html">🗂 내 도구 모음 (전체)</a>
  <div class="menuCfg"><label class="hint">설정 파일</label>
   <select id="config"><option value="config.xlsx">config.xlsx (남효주)</option><option value="config_kim.xlsx">config_kim.xlsx (김민지 계장)</option><option value="__file__">내 PC의 설정 파일 올리기…</option></select>
   <input type="file" id="configFile" accept=".xlsx" style="display:none"><span class="hint" id="cfgInfo">설정 불러오는 중…</span></div>
