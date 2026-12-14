@@ -65,7 +65,12 @@ button.pri{background:var(--pri);color:#fff}button.pri:hover{background:var(--pr
 .mtWin .chg,.mtSubj.chg,#mtCc.chg{background:#fffbeb}
 .menu{position:relative}.menu>summary{list-style:none;cursor:pointer}.menu>summary::-webkit-details-marker{display:none}
 .menuBox{position:absolute;right:0;top:calc(100% + 6px);z-index:20;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.12);padding:10px;display:flex;flex-direction:column;gap:6px;min-width:300px;max-height:calc(100vh - 90px);overflow-y:auto}
-.menuBox .btn,.menuBox button{text-align:left}.menuSec{font-size:12px;font-weight:700;color:#4b5563;margin:0 2px 2px}
+.menuBox .btn,.menuBox button{text-align:left}.menuSec{font-size:11px;font-weight:700;color:#6b7280;letter-spacing:.06em;margin:0 10px 4px;padding-bottom:6px;border-bottom:1px solid #eef2f7}
+/* ☰ 더보기 항목을 테두리 없는 목록으로 (2026-12-14) */
+.menuBox{padding:14px;border-radius:14px;border-color:#e5e7eb;box-shadow:0 12px 32px rgba(15,23,42,.16)}
+.menuBox .menuGrp .btn,.menuBox .menuGrp button{display:flex;align-items:center;gap:8px;width:100%;border:0;background:transparent;box-shadow:none;border-radius:8px;padding:7px 10px;min-height:0;font-size:14px;font-weight:500;color:#1f2937;text-decoration:none}
+.menuBox .menuGrp .btn:hover,.menuBox .menuGrp button:hover{background:#eef4fb;color:#1B3A6B}
+.menuGrp{gap:1px!important}
 /* ☰ 더보기 2열 (2026-12-14) */
 .menuBox{display:grid;grid-template-columns:repeat(2,minmax(250px,1fr));column-gap:14px;row-gap:6px;min-width:0;width:max-content;max-width:calc(100vw - 32px)}
 html:not(.me) .menuBox{grid-template-columns:minmax(260px,1fr)}
@@ -156,8 +161,8 @@ html:not(.me) .menuBox [data-me]{display:none}
    <a class="btn sm" id="lnkMenuMain" href="index.html">📮 메일 작성기</a>
    <a class="btn sm" href="list.html">📋 주간 리스트 만들기</a>
    <a class="btn sm" href="inbound.html">📥 입고 파일 만들기</a>
-   <a class="btn sm" href="balju.html">🧮 발주 점검 (따로 열기)</a>
-   <a data-me class="btn sm" href="gyejang.html">📨 리스트 공유 메일 (따로 열기)</a>
+   <a class="btn sm" href="balju.html">🧮 발주 점검</a>
+   <a data-me class="btn sm" href="gyejang.html">📨 리스트 공유 메일</a>
    <a data-me class="btn sm" href="check.html">📝 수주 등록 확인</a>
    <a class="btn sm" href="chulgo.html">🚢 출고 점검</a>
    <a data-me class="btn sm" id="lnkTodo" href="kim.html">📅 이번 주 할 일</a>
@@ -165,7 +170,7 @@ html:not(.me) .menuBox [data-me]{display:none}
   <div class="menuGrp" data-me><span class="menuSec">도움말</span>
    <button id="btnFirst" data-me class="sm">🔰 처음 확인 (내 PC에서 메일이 잘 열리는지)</button>
    <button id="btnHelp" data-me class="sm">❓ 사용법</button>
-   <a data-me class="btn sm" id="lnkGuide" href="guide.html" target="_blank" rel="noopener">📖 자세한 안내 (새 창)</a>
+   <a data-me class="btn sm" id="lnkGuide" href="guide.html" target="_blank" rel="noopener">📖 자세한 안내 ↗</a>
   </div>
  </div>
  <div class="menuCol" data-me>
@@ -180,8 +185,7 @@ html:not(.me) .menuBox [data-me]{display:none}
    <a data-me class="btn sm" href="mailbox.html">✉ 메일 문구 보관함</a>
    <a data-me class="btn sm" href="tools.html">🧰 작은 도구</a>
    <a data-me class="btn sm" href="monthly.html">📈 차월 선박 요청 현황</a>
-   <a data-me class="btn sm" href="gj/index.html">🏠 계장님 홈 (계장님 화면 미리보기)</a>
-   <a data-me class="btn sm" href="mine.html">🗂 내 도구 모음 (전체)</a>
+   <a data-me class="btn sm" href="gj/index.html">🏠 홈 · 모든 도구</a>
   </div>
  </div>
  <div class="menuCfg"><label class="hint">설정 파일</label>
@@ -189,6 +193,7 @@ html:not(.me) .menuBox [data-me]{display:none}
   <input type="file" id="configFile" accept=".xlsx" style="display:none"><span class="hint" id="cfgInfo">설정 불러오는 중…</span></div>
 </div></details></header>
 <nav class="tabs" id="tabs" aria-label="자주 쓰는 도구">
+ <a href="gj/index.html">🏠 홈</a>
  <a href="index.html" data-tab="main">📮 메일 작성기</a>
  <a href="list.html">📋 주간 리스트</a>
  <a href="inbound.html">📥 입고 파일</a>
