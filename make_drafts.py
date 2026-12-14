@@ -345,17 +345,7 @@ def build_body(vendor, air_df, ship_df, etd_sel, month, week, air_date, ship_dat
     if guide.strip():
         out.append(p(html.escape(guide)))
 
-    if has_ship:
-        out.append(p(f"선박리스트 (노란색 수량, <b>{short_date(ship_date)}</b> 입고 요망)"))
-        if attached:
-            out.append(p("첨부 선박 리스트는 자재 입고 전 입고수량 기재하여 회신 부탁드립니다."))
-        else:
-            hdr = ["Fac", "ITEM CD", "MAKER", "ITEM NM"] + list(etd_sel)
-            rows = [[r["Fac"], r["ITEM CD"], r["MAKER"], r["ITEM NM"]] + [fmt_num(r[c]) for c in etd_sel]
-                    for _, r in ship_df.iterrows()]
-            out.append(html_table(hdr, rows, highlight_cols=(etd_sel[0],)))
-        out.append(br)
-
+    # 에어리스트를 선박리스트 위에 (브라우저 버전 출하요청본문과 같은 순서)
     if has_air:
         out.append(p(f"에어리스트 (노란색 수량, <b>{short_date(air_date)}</b> 입고 요망)"))
         qty_label = air_df.iloc[0]["_qty_col"] if "_qty_col" in air_df.columns else "Purchase request"
@@ -371,6 +361,17 @@ def build_body(vendor, air_df, ship_df, etd_sel, month, week, air_date, ship_dat
             row.append(r["NEED ETD"])
             rows.append(row)
         out += [html_table(hdr, rows, highlight_cols=(qty_label,)), br]
+
+    if has_ship:
+        out.append(p(f"선박리스트 (노란색 수량, <b>{short_date(ship_date)}</b> 입고 요망)"))
+        if attached:
+            out.append(p("첨부 선박 리스트는 자재 입고 전 입고수량 기재하여 회신 부탁드립니다."))
+        else:
+            hdr = ["Fac", "ITEM CD", "MAKER", "ITEM NM"] + list(etd_sel)
+            rows = [[r["Fac"], r["ITEM CD"], r["MAKER"], r["ITEM NM"]] + [fmt_num(r[c]) for c in etd_sel]
+                    for _, r in ship_df.iterrows()]
+            out.append(html_table(hdr, rows, highlight_cols=(etd_sel[0],)))
+        out.append(br)
 
     out.append(p("감사합니다."))
     if with_sig:
