@@ -75,6 +75,7 @@ function parseShip(wb, etdCount) {
   const etdAll = sh.headers.filter((c) => norm(c).startsWith("etd"));
   if (!etdAll.length) throw new Error("선박리스트에 ETD 열이 없습니다.");
   const etdSel = etdAll.slice(0, etdCount);
+  if (etdAll.length < etdCount) log(`[참고] ETD 범위를 ${etdCount}주로 골랐지만 선박리스트에 ETD 열이 ${etdAll.length}개뿐이라 ${etdAll.length}주만 넣습니다.`, "warn");
   log(`선박리스트 ETD 열(전체): ${etdAll.join(", ")}`);
   log(`선박리스트 ETD 열(선택): ${etdSel.join(", ")}  ← 첫 열 '${etdSel[0]}'이 이번 주(노란색)`);
   const rows = [];

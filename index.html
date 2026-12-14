@@ -9,13 +9,13 @@
 <script src="js/core.js?v=15" defer></script>
 <script src="js/config.js?v=14" defer></script>
 <script src="js/vendor_table.js?v=1" defer></script>
-<script src="js/lists.js?v=17" defer></script>
+<script src="js/lists.js?v=18" defer></script>
 <script src="js/mail.js?v=21" defer></script>
 <script src="js/run.js?v=26" defer></script>
 <script src="js/mailtext.js?v=5" defer></script>
 <script src="js/internal.js?v=1" defer></script>
 <script src="js/order.js?v=3" defer></script>
-<script src="js/ui.js?v=32" defer></script>
+<script src="js/ui.js?v=33" defer></script>
 <style>
 :root{--bg:#f4f6fa;--card:#fff;--line:#e3e7ee;--txt:#1f2937;--mut:#6b7280;--pri:#2563eb;--pri2:#1d4ed8;--ok:#16a34a;--warn:#d97706;--err:#dc2626;--chip:#eef2ff}
 *{box-sizing:border-box}body{margin:0;font-family:'Aptos','Pretendard Variable',Pretendard,-apple-system,BlinkMacSystemFont,system-ui,'Segoe UI',Roboto,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;text-rendering:optimizeLegibility;letter-spacing:-0.01em;background:var(--bg);color:var(--txt);font-size:14px}
@@ -187,7 +187,7 @@ html:not(.me) .menuBox [data-me]{display:none}
 <section class="card full" id="shipCard" data-modes="mon"><h2><span class="step">2</span> 주간 리스트 엑셀을 넣으세요</h2>
  <div class="drop big" id="dropShip"><b>선박 및 에어리스트</b> 엑셀을 여기에 끌어다 놓거나 클릭<small id="shipName">아직 없음</small></div>
  <div class="row" style="margin-top:6px;display:none"><label>선박 시트</label><select id="shipSheet" style="display:none"></select></div>
- <div class="row"><label>기준 주 월요일</label><input type="date" id="monday"><span class="row" id="mineRow" style="display:none;margin:0"><label style="color:var(--txt)"><input type="checkbox" id="mineOnly"> <b>내 업체만</b></label><span class="hint" id="mineInfo" style="margin:0"></span></span></div>
+ <div class="row"><label>기준 주 월요일</label><input type="date" id="monday"><label>ETD 범위</label><select id="etd" title="메일 표와 업체 첨부 엑셀에 넣을 ETD 주 수"><option value="1">이번 주만</option><option value="2">이번 주 + 1주 뒤까지</option><option value="3">이번 주 + 2주 뒤까지</option><option value="4">이번 주 + 3주 뒤까지</option><option value="5">이번 주 + 4주 뒤까지</option><option value="6">이번 주 + 5주 뒤까지</option></select><span class="row" id="mineRow" style="display:none;margin:0"><label style="color:var(--txt)"><input type="checkbox" id="mineOnly"> <b>내 업체만</b></label><span class="hint" id="mineInfo" style="margin:0"></span></span></div>
  <div class="hint warn" id="monHint" style="display:none">오늘은 월요일입니다. 지금은 <b>다음 주</b> 월요일로 잡혀 있습니다. 이번 주 것을 만들려면 → <button class="sm" id="btnThisWeek">이번 주(오늘)로 바꾸기</button></div>
  <div class="hint warn" id="onlyNote" style="display:none"></div>
  <div class="btns"><button class="pri big" id="btnShip">메일 만들기 ▶</button><button class="sm ghost" id="advToggle">▸ 고급 설정</button></div>
@@ -195,7 +195,7 @@ html:not(.me) .menuBox [data-me]{display:none}
   <div class="drop" id="dropAir" style="padding:10px"><b>에어리스트</b>를 따로 넣을 때만 (보통은 비워 둠)<small id="airName">아직 없음</small></div>
   <div class="row" style="margin-top:6px;display:none"><label>에어 시트</label><select id="airSheet" style="display:none"></select></div>
   <input type="file" id="air" accept=".xlsx,.xls" hidden>
-  <div class="row"><label>ETD 열 개수</label><input type="text" id="etd" style="width:50px" placeholder="설정값"><label>특정 업체만</label><input type="text" id="only" style="width:160px" placeholder="예: 대일CST,태양단자"><label><input type="checkbox" id="autoBoth" checked> 같은 파일의 선박·에어 표 자동 사용</label></div><div class="row"><label><input type="checkbox" id="tueRule" checked> 화요일 에어: KET·에어 장납 품목은 전부, 나머지는 NEED ETD가 URGENT인 것만</label><span class="hint">끄면 Air 시트의 품목을 전부 넣습니다</span></div><div class="row"><label><input type="checkbox" id="sigOn" checked> 본문 끝에 서명 넣기</label><span class="hint">Outlook이 서명을 스스로 넣어서 두 번 보이면 끄세요 (이 PC에 기억)</span></div>
+  <div class="row"><label>특정 업체만</label><input type="text" id="only" style="width:160px" placeholder="예: 대일CST,태양단자"><label><input type="checkbox" id="autoBoth" checked> 같은 파일의 선박·에어 표 자동 사용</label></div><div class="row"><label><input type="checkbox" id="tueRule" checked> 화요일 에어: KET·에어 장납 품목은 전부, 나머지는 NEED ETD가 URGENT인 것만</label><span class="hint">끄면 Air 시트의 품목을 전부 넣습니다</span></div><div class="row"><label><input type="checkbox" id="sigOn" checked> 본문 끝에 서명 넣기</label><span class="hint">Outlook이 서명을 스스로 넣어서 두 번 보이면 끄세요 (이 PC에 기억)</span></div>
  </div>
  <input type="file" id="ship" accept=".xlsx,.xls" hidden>
 </section>
