@@ -1,0 +1,160 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>JST 출하 · 발주 점검 따라 하기</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- 계장님께 드리는 사진 안내. 사진은 img/note/ (연습용 가짜 데이터로 실제 화면을 찍은 것). 다시 찍기: 세션 기록의 shot2.js 참고 -->
+<style>
+:root{--navy:#1B3A6B;--navy2:#2E5C8A;--bg:#f5f7fa;--line:#D0DFF0;--txt:#141414;--mut:#5b5b62;--red:#e11d48;--ok:#2E7D32;
+ --font:'Pretendard Variable',Pretendard,-apple-system,BlinkMacSystemFont,system-ui,'Segoe UI','Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:var(--font);background:var(--bg);color:var(--txt);font-size:16px;line-height:1.75;letter-spacing:-0.01em}
+header{background:linear-gradient(135deg,#16315C,#2E5C8A);color:#fff;padding:28px 24px}
+header .in{max-width:980px;margin:0 auto}header h1{margin:0;font-size:26px;line-height:1.3}header p{margin:8px 0 0;opacity:.88}
+main{max-width:980px;margin:0 auto;padding:22px 16px 60px}
+.toc{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 18px}
+.toc a{flex:1 1 280px;display:block;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 18px;text-decoration:none;color:var(--txt)}
+.toc a b{display:block;color:var(--navy);font-size:18px}.toc a span{color:var(--mut);font-size:14px}
+section{background:#fff;border:1px solid var(--line);border-radius:14px;padding:24px 26px;margin-bottom:22px}
+h2{margin:0 0 4px;font-size:22px;color:var(--navy)}
+h3{margin:30px 0 8px;font-size:18px;color:var(--navy);display:flex;gap:10px;align-items:center}
+h3 .n{display:inline-flex;width:30px;height:30px;border-radius:50%;background:var(--navy2);color:#fff;font-size:15px;align-items:center;justify-content:center;flex:none}
+.lead{color:var(--mut);margin:0 0 6px}
+.box{border-radius:10px;padding:12px 16px;margin:12px 0}
+.why{background:#eff6ff;border:1px solid #bfdbfe}.need{background:#f0fdf4;border:1px solid #bbf7d0}.tip{background:#fffbeb;border:1px solid #fde68a}.warn{background:#fef2f2;border:1px solid #fecaca}
+.box b:first-child{margin-right:4px}
+figure{margin:12px 0 6px}figure img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:10px;box-shadow:0 2px 8px rgba(20,40,80,.08)}
+figcaption{font-size:14px;color:var(--mut);margin-top:6px}
+.dot{display:inline-flex;min-width:24px;height:24px;padding:0 7px;border-radius:999px;background:var(--red);color:#fff;font-weight:700;font-size:13px;align-items:center;justify-content:center;margin-right:2px;vertical-align:1px}
+ol,ul{padding-left:22px;margin:8px 0}li{margin:5px 0}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:8px 0}th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}th{background:#eef2f7;color:var(--navy);white-space:nowrap}
+.go{display:inline-block;background:var(--navy2);color:#fff;text-decoration:none;border-radius:8px;padding:8px 14px;font-weight:700;margin:4px 6px 4px 0}
+.small{font-size:14px;color:var(--mut)}
+@media print{body{background:#fff;font-size:13px}header{background:none;color:#000;padding:0 0 10px}section{border:0;padding:0;page-break-inside:auto}figure{page-break-inside:avoid}.go,.toc{display:none}}
+</style></head><body>
+<header><div class="in"><h1>📘 JST 출하 · 🧮 발주 점검 따라 하기</h1>
+<p>사진을 보면서 순서대로 따라 하시면 됩니다. 사진 속 <span class="dot">1</span> 빨간 번호 = 누르는 순서예요.</p></div></header>
+<main>
+<div class="toc">
+ <a href="#jst"><b>📥 A. JST 출하 리스트</b><span>JST 메일 표 → 입고 파일 / 얼마나 보낼지 미리 계산</span></a>
+ <a href="#bal"><b>🧮 B. 발주 점검</b><span>선박리스트 + ERP 미납 → 추가 발주 수량 · 확인 메일</span></a>
+</div>
+
+<section>
+<h2>시작: 두 화면 모두 ☰ 더보기에서 엽니다</h2>
+<p class="lead">평소 쓰시는 메일 작성기 화면 오른쪽 위입니다.</p>
+<figure><img src="img/note/menu.png" alt="더보기 메뉴에서 입고 파일 만들기와 발주 점검 위치"><figcaption><span class="dot">1</span> ☰ 더보기 → <span class="dot">2</span> 📥 입고 파일 만들기 (JST는 여기 안에 있어요) · <span class="dot">3</span> 🧮 발주 점검</figcaption></figure>
+<p><a class="go" href="inbound.html" target="_blank" rel="noopener">📥 입고 파일 만들기 열기</a><a class="go" href="balju.html" target="_blank" rel="noopener">🧮 발주 점검 열기</a></p>
+</section>
+
+<!-- ===================================================== JST -->
+<section id="jst">
+<h2>📥 A. JST 출하 리스트</h2>
+<div class="box why"><b>무엇을 해 주나요?</b> JST가 메일로 보내는 「출하_디이텍」 표는 JST 8자리 CODE(예: 66910000)로 적혀 있어서, 전산에 올리려면 M코드로 하나하나 바꿔야 했지요.
+ 이 칸에 표를 <b>복사해 붙여넣기만 하면</b> M코드·품명으로 바꿔서 전산 입고 파일(업체 JST · 업체코드 2490)로 만들어 줍니다.
+ 주간 리스트도 넣으면 <b>JST가 이번에 얼마나 보낼지 미리 계산</b>해서, 실제로 온 수량과 나란히 비교해 줍니다.</div>
+<div class="box need"><b>준비물</b>
+ <ul><li>JST 출하 메일 (「출하_디이텍」 표가 있는 메일)</li>
+ <li>이번 주 <b>선박 및 에어리스트</b> 엑셀 — 있으면 좋아요(없어도 붙여넣기는 됩니다)</li></ul></div>
+
+<h3><span class="n">1</span>입고 파일 만들기 화면에서 JST 칸 열기</h3>
+<figure><img src="img/note/jst1_where.png" alt="입고 파일 만들기 화면의 JST 칸 위치"><figcaption>파일 넣는 큰 칸 바로 아래, <b>「JST 출하 리스트 붙여넣기 · 예상 출하」</b> 글자를 누르면 펼쳐집니다.</figcaption></figure>
+
+<h3><span class="n">2</span>(있으면) 주간 리스트 넣기 → JST가 보낼 수량 미리 보기</h3>
+<figure><img src="img/note/jst2_forecast.png" alt="주간 리스트를 넣으면 나오는 JST 예상 출하 표"><figcaption><span class="dot">1</span> 주간 리스트 엑셀 넣기 → 표가 바로 나와요 · <span class="dot">2</span> 범위(몇 주 치까지 볼지) 고르기 · <span class="dot">3</span> 엑셀로 받기</figcaption></figure>
+<p>JST는 우리 AIR·선박 수량을 보고 <b>모자라는 날이 빠른 품목부터, 박스 단위로</b> 보냅니다. 화면도 똑같이 계산해요.</p>
+<table>
+ <tr><th>칸</th><th>뜻</th></tr>
+ <tr><td>부족일정</td><td>AIR → 선박 ETD 순서로 쌓았을 때 STOCK이 처음 모자라는 때. <b>AIR</b>면 에어부터 모자람</td></tr>
+ <tr><td>필요</td><td>그때까지 필요한 수량 − STOCK</td></tr>
+ <tr><td>박스</td><td>필요 수량을 박스 단위로 올린 것 (예: 4,000×2 = 4,000개짜리 박스 2개)</td></tr>
+ <tr><td><b>예상 출하</b></td><td>JST가 보낼 것으로 예상되는 수량</td></tr>
+</table>
+<div class="box tip"><b>💡</b> 범위는 처음엔 그대로 두세요. 다음 단계에서 JST 표를 붙여넣으면 <b>「가장 비슷한 범위」</b>를 화면이 알려 줍니다.</div>
+
+<h3><span class="n">3</span>JST 메일 표 복사 → 붙여넣기 → 「입고 목록에 넣기」</h3>
+<figure><img src="img/note/jst3_paste.png" alt="JST 메일 표를 붙여넣은 모습"><figcaption><span class="dot">4</span> 메일의 표를 붙여넣는 칸 · <span class="dot">5</span> 입고 목록에 넣기</figcaption></figure>
+<ol>
+ <li>JST 메일에서 표를 <b>CODE 칸부터 수량 칸까지</b> 마우스로 드래그 → <b>Ctrl+C</b></li>
+ <li>빈 칸을 한 번 누르고 <b>Ctrl+V</b></li>
+ <li><b>입고 목록에 넣기</b>를 누릅니다.</li>
+</ol>
+<div class="box tip"><b>💡</b> 머리글 줄이나 맨 아래 合計(합계) 줄이 같이 복사돼도 괜찮아요. 알아서 뺍니다. 공장(F1·F2·F5)도 주간 리스트를 보고 자동으로 맞춥니다.</div>
+
+<h3><span class="n">4</span>예상 ↔ 실제 JST 출하 비교 보기</h3>
+<figure><img src="img/note/jst4_compare.png" alt="예상 출하와 JST 출하 비교 표"><figcaption>오른쪽에 <b>JST 출하</b>·<b>차이</b> 칸이 생깁니다. <b>노란 줄</b> = 예상과 다르게 온 품목.</figcaption></figure>
+<ul>
+ <li>차이 <b>+</b> = JST가 예상보다 <b>더</b> 보냄 · <b>−</b> = <b>덜</b> 보냄</li>
+ <li>「붙여넣은 JST 출하와 가장 비슷한 범위: AIR + 2주」처럼 나오면 → <b>그 범위로 보기</b>를 눌러 보세요. JST가 몇 주 치까지 보고 보냈는지 알 수 있어요.</li>
+ <li>노란 줄이 있다고 틀린 건 아니에요. 왜 다른지 한 번 보시고, 이상하면 JST에 확인하시면 됩니다.</li>
+</ul>
+
+<h3><span class="n">5</span>입고 목록 확인 → 받기 → 전산에 올리기</h3>
+<figure><img src="img/note/jst5_list.png" alt="JST 입고 목록과 받기 버튼"><figcaption><span class="dot">6</span> 빈칸을 한꺼번에 요청 수량으로 채우기 · <span class="dot">7</span> 받기 (전산 업로드용 엑셀)</figcaption></figure>
+<ul>
+ <li>JST 표에 <b>「24000미정」</b>처럼 확정이 아닌 수량은 <b>입고수량 칸을 비워</b> 둡니다(주황 글씨로 알려 줌). 확정되면 그 칸에 숫자를 적으세요.</li>
+ <li><b>받기</b>를 누르면 「1215 JST.xlsx」처럼 받아집니다(앞 4자리 = 입고 날짜). 이 파일을 평소처럼 전산에 올리시면 끝!</li>
+</ul>
+
+<div class="box warn"><b>❓ 이럴 땐</b>
+ <ul>
+ <li><b>「코드표에 없는 CODE … ITEM CD가 비어 있습니다」</b>가 나와요 → JST 새 품목이에요. 최신 jst_코드 엑셀을 <b>코드표 바꾸기</b>로 넣어 주세요(이 PC가 기억). 없으면 남효주에게 알려 주세요.</li>
+ <li>같은 품목인데 공장마다 M코드가 달라요 → 괜찮아요. 품명으로 찾아서 그 공장 M코드로 넣어 줍니다.</li>
+ </ul></div>
+</section>
+
+<!-- ===================================================== 발주 점검 -->
+<section id="bal">
+<h2>🧮 B. 발주 점검</h2>
+<div class="box why"><b>무엇을 해 주나요?</b> 예전에 엑셀로 하시던 일 — 리스트에서 KET·경신 줄 골라내기 → ERP 미납을 공장·납기월로 피벗 → VLOOKUP → 품목마다 부족 계산 — 을 <b>파일 두 개만 넣으면</b> 한 번에 해 줍니다.
+ 달마다 모자라는 품목에 <b>추가 발주 수량</b>을 추천하고, 업체에 보낼 <b>발주 잔량 일정 확인 메일</b> 초안도 만들어 줍니다.</div>
+<div class="box need"><b>준비물</b>
+ <ol><li>이번 주 <b>주간 선박리스트</b> 엑셀 (선박 및 에어리스트)</li>
+ <li><b>ERP 발주 미납</b> 파일 — ERP 발주 미납 조회에서 업체(KET 또는 경신)를 골라 엑셀로 저장한 .xls 그대로. <b>KET면 태양단자 것도 같이</b> 넣어 주세요.</li>
+ <li>(선택) <b>ERP 수주현황</b> — 「수주발주 처리의 건」 .xls. 넣으면 ERP에서 체크할 수주 No까지 골라 줍니다.</li></ol></div>
+
+<h3><span class="n">1</span>발주 점검 화면에 파일 넣기</h3>
+<figure><img src="img/note/ord1_empty.png" alt="발주 점검 화면의 파일 칸 세 개"><figcaption><span class="dot">1</span> 주간 선박리스트 · <span class="dot">2</span> ERP 발주 미납 · <span class="dot">3</span> ERP 수주현황(선택). 칸에 파일을 끌어다 놓거나 칸을 눌러 고르세요.</figcaption></figure>
+<p><span class="dot">1</span>·<span class="dot">2</span> 두 파일이 들어가면 <b>점검하기를 안 눌러도 바로</b> 결과가 나옵니다.</p>
+
+<h3><span class="n">2</span>결과 표 읽기</h3>
+<figure><img src="img/note/ord2_result.png" alt="발주 점검 결과 표"><figcaption>맨 위 요약(예: 12월납 KET 추가 발주 3품목 · 39,000) → 아래 품목별 표. <span class="dot">4</span> 추가 발주 칸(고칠 수 있음) · <span class="dot">5</span> 엑셀 받기</figcaption></figure>
+<table>
+ <tr><th>칸</th><th>뜻</th></tr>
+ <tr><td>재고</td><td>리스트의 STOCK</td></tr>
+ <tr><td>필요</td><td>그 달에 ETD가 있는 선박 수량 합계</td></tr>
+ <tr><td>기발주</td><td>ERP 미납 중 납기일자가 그 달인 수량(이미 발주해 둔 것)</td></tr>
+ <tr><td><b>추가 발주</b></td><td>재고 + 그 달까지의 기발주로 그 달까지 필요량이 <b>모자라는 만큼</b>을 포장 단위로 올린 수량</td></tr>
+ <tr><td>B-R</td><td>리스트의 B-R. <b style="color:#dc2626">빨간 숫자</b> = 모자람</td></tr>
+ <tr><td>단위</td><td>포장 단위(지난 발주 수량들로 계산)</td></tr>
+</table>
+<ul>
+ <li><b>분홍 줄</b> = 모자라는 품목. 「부족 품목만 보기」 체크를 끄면 전체 품목이 보여요.</li>
+ <li>추가 발주 칸의 숫자는 <b>직접 고칠 수 있어요.</b> 고친 숫자가 엑셀에도 그대로 들어갑니다.</li>
+ <li><b>주황 줄</b>은 태양단자를 거쳐 사는 KET 품목이에요. KET 합계·확인 메일에서 빠지고 엑셀에 「태양단자 … 발주」 시트로 따로 나옵니다.</li>
+</ul>
+
+<h3><span class="n">3</span>엑셀 받기 → ERP에 발주 입력</h3>
+<p><span class="dot">5</span> <b>📥 점검표·발주 목록 엑셀 받기</b>를 누르면 엑셀 하나에 이런 시트가 들어 있어요.</p>
+<ul>
+ <li><b>발주 점검</b> 시트 — 예전 작업본과 같은 열(추가 발주가 있는 줄은 노란색)</li>
+ <li><b>「F1 12월납 발주」</b>처럼 공장·납기월마다 한 시트 — ERP에 추가 발주를 입력할 때 이 시트를 보고 넣으시면 돼요</li>
+ <li><b>수주 체크</b> 시트 — ③ 수주현황을 넣었을 때만. 추가 발주마다 ERP에서 <b>체크할 수주 No</b> (수주일자 → 납기일자 빠른 순으로 수량이 찰 때까지)</li>
+ <li><b>「F1 12월납 미납」</b> 같은 시트와 <b>ERP 미납 원본</b> — ERP 미납을 공장·납기월별로 합친 표(예전 피벗 시트와 같은 것)</li>
+</ul>
+
+<h3><span class="n">4</span>업체에 보낼 확인 메일 (초안)</h3>
+<figure><img src="img/note/ord3_mail.png" alt="발주 잔량 일정 확인 메일"><figcaption>결과 아래에 <b>「대아홀딩스 12월 3째주 발주 잔량 일정 확인의 건」</b> 메일이 만들어집니다. (사진의 메일 주소는 가렸어요)</figcaption></figure>
+<ul>
+ <li><b>본문 보기</b>로 내용을 확인하고, <b>메일 파일 받기</b> → 받은 파일을 더블클릭하면 Outlook 새 메일 창이 열려요.</li>
+ <li>메일은 <b>자동으로 보내지지 않아요.</b> 내용 확인 후 직접 <b>보내기</b>를 누르셔야 합니다.</li>
+</ul>
+
+<div class="box warn"><b>❓ 이럴 땐</b>
+ <ul>
+ <li><b>「ERP 발주 미납 표를 찾지 못했습니다」</b> → ERP에서 저장한 파일 그대로인지 확인해 주세요(머리글에 미납수량·납기일자가 있어야 해요).</li>
+ <li>결과에 품목이 하나도 없어요 → 「부족 품목만 보기」를 끄고 다시 보세요. 모자라는 품목이 없으면 빈 표가 정상이에요.</li>
+ <li>ERP가 없는 PC에서도 됩니다. 파일만 있으면 돼요.</li>
+ </ul></div>
+</section>
+
+<p class="small">사진은 연습용 가짜 데이터로 실제 화면을 찍은 것입니다. 넣은 파일은 PC 밖으로 나가지 않아요(모두 이 브라우저 안에서 계산). 인쇄(Ctrl+P)하면 종이·PDF로도 보실 수 있습니다. 궁금한 점은 남효주에게 말씀해 주세요.</p>
+</main>
+</body></html>
