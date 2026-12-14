@@ -379,6 +379,8 @@ window.addEventListener("DOMContentLoaded", () => {
     if (only) { $("only").value = only; $("adv").style.display = ""; $("onlyNote").style.display = ""; $("onlyNote").textContent = `지금은 ${only.split(",").length}개 업체만 만들도록 되어 있습니다 (고급 설정의 "특정 업체만"). 전체를 만들려면 그 칸을 비우세요.`; }
   }
   $("mineOnly").addEventListener("change", () => { pref("mineOnly", CONFIG_NAME, $("mineOnly").checked); toast($("mineOnly").checked ? "내 업체만 만듭니다. 미리보기 · 메일 만들기를 누르세요." : "모든 업체를 만듭니다."); if (RESULT.mails.length && RESULT.kind === "ship") toast("내 업체만 설정을 바꿨습니다. 미리보기 · 메일 만들기를 다시 누르세요."); });
+  $("etd").value = String(store.get("mailmaker_etd_weeks", 2)); if (!$("etd").value) $("etd").value = "2";
+  $("etd").onchange = () => store.set("mailmaker_etd_weeks", +$("etd").value);
   $("advToggle").onclick = () => { const a = $("adv"); a.style.display = a.style.display === "none" ? "" : "none"; $("advToggle").textContent = (a.style.display === "none" ? "▸" : "▾") + " 고급 설정"; };
   $("config").addEventListener("change", () => { $("configFile").style.display = $("config").value === "__file__" ? "" : "none"; if ($("config").value !== "__file__") reloadConfig(); });
   $("configFile").addEventListener("change", () => reloadConfig());
