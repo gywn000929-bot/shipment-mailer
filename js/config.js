@@ -178,7 +178,7 @@ async function reloadConfig({ refetch = true } = {}) {
     try { if (sel !== "__file__") localStorage.setItem("mailmaker_cfg", sel); } catch {}
     const who = senderName();
     $("whoBadge").textContent = "보내는 사람: " + (who || CONFIG_NAME); $("whoBadge").className = "badge " + (/김민지/.test(who) ? "kim" : "nam");
-    document.title = `${typeof SOLO !== "undefined" && SOLO ? (SOLO === "int" ? "계장님께 메일" : "발주 점검") : "메일 작성기"} - ${who || CONFIG_NAME}`;
+    document.title = `${typeof SOLO !== "undefined" && SOLO ? (SOLO === "int" ? "리스트 공유 메일" : "발주 점검") : "메일 작성기"} - ${who || CONFIG_NAME}`;
     const noMail = CONFIG.order.filter((n) => !CONFIG.vendors[n].to.length);
     $("cfgInfo").textContent = `업체 ${CONFIG.order.length}곳` + (noMail.length ? ` · 메일 주소 없는 업체 ${noMail.length}곳` : "");
     renderPending();

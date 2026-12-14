@@ -4,7 +4,7 @@
 // 기록 한 건: {keys:[...], vendor, subject, at(받은 시각), sent(Outlook에서 보냈다고 표시), who}
 // keys: 출하 요청 = "ship|기준 주 월요일|업체", 긴급 자재 = "urgent|…", 주문서 = "po|PO번호"(PO마다 하나)
 const LS_HIST = "mailmaker_hist_v2";
-// ?solo=ord → 발주 점검만(balju.html), ?solo=int → 계장님께 메일만(gyejang.html) 보이는 전용 화면. 메일 작성기 본 화면에는 두 메일이 없다
+// ?solo=ord → 발주 점검만(balju.html), ?solo=int → 리스트 공유 메일만(gyejang.html) 보이는 전용 화면. 메일 작성기 본 화면에는 두 메일이 없다
 const SOLO = ["ord", "int"].includes(new URLSearchParams(location.search).get("solo")) ? new URLSearchParams(location.search).get("solo") : "";
 if (SOLO) document.documentElement.classList.add("solo-" + SOLO);
 function histAll() {
@@ -290,12 +290,12 @@ function takeHandoff() {
 }
 // ---------------------------------------------------------------- 화면 아무 곳에나 놓기 / 붙여넣기
 // 파일을 보고 메일 종류를 고른다: PDF → 주문서, 선박 표가 있는 엑셀 → 월요일, 출고수량·Remain 열만 있는 엑셀 → 수요일 REMAIN.
-// "📨 계장님께"를 고른 상태(남효주 설정)에서는 그 칸으로 넣는다.
+// "📨 리스트 공유 메일"을 고른 상태(남효주 설정)에서는 그 칸으로 넣는다.
 async function routeFiles(files) {
   files = [...files]; if (!files.length) return;
   const put = (id, fs) => { const dt = new DataTransfer(); fs.forEach((f) => dt.items.add(f)); $(id).files = dt.files; $(id).dispatchEvent(new Event("change")); };
   const pdfs = files.filter((f) => /\.pdf$/i.test(f.name)), xls = files.filter((f) => /\.xlsx?$/i.test(f.name));
-  if (SOLO && !xls.length) { toast(`여기는 ${SOLO === "int" ? "계장님께 메일" : "발주 점검"} 화면입니다. 엑셀(.xls·.xlsx)을 놓아 주세요.`); return; }
+  if (SOLO && !xls.length) { toast(`여기는 ${SOLO === "int" ? "리스트 공유 메일" : "발주 점검"} 화면입니다. 엑셀(.xls·.xlsx)을 놓아 주세요.`); return; }
   if (pdfs.length && !SOLO) {
     // 주간 리스트 + 주문서 PDF를 함께 놓음 → 월요일 메일(주문서 첨부가 필요한 업체 메일에 PO를 붙임)
     if (xls.length) { let w = null; try { w = await ordReadWb(xls[0]); } catch (e) {}
@@ -430,8 +430,8 @@ window.addEventListener("DOMContentLoaded", () => {
     const o = new URLSearchParams(location.search).get("open");
     if (o === "mail" || o === "vend") openEditor(false, o);
   });
-  if (SOLO) {   // 전용 화면(발주 점검 / 계장님께): 제목·번호를 바꾸고 메일 작성기로 돌아가는 링크
-    $("appTitle").textContent = SOLO === "int" ? "📨 계장님께 메일" : "🧮 발주 점검";
+  if (SOLO) {   // 전용 화면(발주 점검 / 리스트 공유 메일): 제목·번호를 바꾸고 메일 작성기로 돌아가는 링크
+    $("appTitle").textContent = SOLO === "int" ? "📨 리스트 공유 메일" : "🧮 발주 점검";
     const st = (id, n) => { const e = document.querySelector(`#${id} .step`); if (e) e.textContent = n; };
     st(SOLO === "int" ? "intCard" : "ordCard", "1"); st("resultCard", "2");
     const w = new URLSearchParams(location.search).get("who"); $("lnkMain").href = "index.html" + (w ? "?who=" + encodeURIComponent(w) : "");

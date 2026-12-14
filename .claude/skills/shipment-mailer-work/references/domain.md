@@ -54,7 +54,7 @@
 | 파렛트 수량 취합 | `pallet.html` | `pallet.js` | 주간 파렛트 갯수 양식, 계장님께 보내는 수량 메일 |
 | 업체 미납 대사 | `match.html` | `match.js` | 전산 미납 ↔ 업체 잔량 표 대조 |
 | 작은 도구 | `tools.html` | `tools.js` | USD 출고단가 계산, 픽업 요청 메일, 미결 트래커 |
-| 계장님께 메일 | `gyejang.html` → `index.html`의 해당 화면으로 이동 | — | 계장님께 보내는 메일 |
+| 리스트 공유 메일 (예전 이름 "계장님께 메일") | `gyejang.html` → `index.html`의 해당 화면으로 이동 | — | 계장님께 보내는 메일 |
 | 공통 | — | `core.js`, `ui.js`, `xlsfix.js`, `internal.js` | 공통 함수, 화면 부품, 깨진 ERP .xls 읽기 보정 |
 
 ## ERP 파일을 읽을 때 자주 걸리는 것
