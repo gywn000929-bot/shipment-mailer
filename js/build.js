@@ -287,6 +287,17 @@ function buildLists() {
     const pos = Object.fromEntries(etd.map((n, i) => [etdKey(n), i]));
     for (const s of seas) {
       let idx = s.names.map((n) => pos[etdKey(n)]);
+      // 1·2공장(F1·F2) 요청 파일은 SUMMARY 첫 ETD가 항상 이번 주라서, 날짜 대신 순서대로 맞춘다(매크로와 같음).
+      // 예: F2에 15-JAN 열이 없으면 22-JAN 수량이 15-JAN 칸, 29-JAN 수량이 22-JAN 칸으로 간다.
+      if (s.facs.length && s.facs.every((f) => /^F[12]$/i.test(f))) {
+        const start = pos[etdKey(s.names[0])] != null ? pos[etdKey(s.names[0])] : 0, byOrd = s.names.map((n, k) => start + k);
+        const short = (n) => n.replace(/^ETD\s*/i, ""), moved = [];
+        s.names.forEach((n, k) => { if (byOrd[k] < etd.length && idx[k] !== byOrd[k]) moved.push(`${short(n)}→${short(etd[byOrd[k]])}`); });
+        if (moved.length) notes.push(`${s.facs.join(",")} 요청 파일은 첫 ETD를 이번 주로 보고 순서대로 맞췄습니다: ${moved.join(", ")}`);
+        const over = s.names.filter((n, k) => byOrd[k] >= etd.length);
+        if (over.length) notes.push(`${s.facs.join(",")} 요청 파일의 ETD ${over.join(", ")}는 기준 ETD 칸보다 뒤라 뺐습니다.`);
+        idx = byOrd.map((x) => (x >= etd.length ? Infinity : x));
+      }
       if (s.past && s.past.length) notes.push(`${s.facs.join(",")} 요청 파일의 지난 ETD(${s.past.join(", ")})는 이미 나간 것이라 뺐습니다.`);
       const miss = s.names.filter((n, k) => idx[k] == null);
       if (miss.length && miss.length < s.names.length) { notes.push(`${s.facs.join(",")} 요청 파일의 ETD ${miss.join(", ")}는 다른 공장 파일에 없는 날짜라 뺐습니다. 날짜를 확인하세요.`); idx = idx.map((x) => (x == null ? Infinity : x)); }
