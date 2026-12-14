@@ -1,16 +1,113 @@
-/* 입고 파일 만들기 — JST 출하 리스트 붙여넣기
-   JST가 메일로 보내는 「출하_디이텍」 표(CODE | JST NAME | 客先 | 날짜 수량)를 그대로 복사해 붙여넣으면
-   JST 8자리 CODE → 대아 ITEM CD(M코드)·ITEM NM으로 바꿔 입고 파일 목록에 한 업체(JST)로 넣는다.
-   - 코드표: js/jst_codes.js (jst_코드.xlsx). 화면에서 새 코드표 엑셀을 넣으면 이 PC(localStorage)가 기억해 먼저 쓴다.
-   - 수량 칸이 "84000미정"처럼 숫자+글자면 요청 수량은 숫자, 입고수량은 비워 두고 경고한다(확정 수량을 적어야 함).
-   - 맨 아래 합계 줄(코드 없음)과 머리글 줄은 건너뛴다. */
+/* 입고 파일 만들기 — JST
+   ① 예상 출하: 주간 리스트(선박 및 에어리스트) 엑셀의 JST 품목(코드표에 있는 M코드)으로
+      JST가 이번에 보낼 수량을 미리 계산한다. JST는 우리 AIR·선박 수량을 보고 부족 일정이 빠른 품목부터, 박스 단위로 보낸다.
+      - 수요 순서: AIR(Purchase request) → 선박 ETD 열 순서. 범위(몇 주 치)는 고를 수 있다.
+      - 필요 = 범위 안 수요 합 − STOCK(재고). 부족일정 = 누적 수요가 STOCK을 처음 넘는 곳(AIR 또는 ETD).
+      - 박스: 기본은 OUT BOX(큰 박스)로 올림. BALANCE(미납)보다 많아지면 IN BOX(작은 박스)로, 그래도 많으면 BALANCE까지.
+        12/15 디이텍 출하 11줄 중 10줄이 OUT BOX 배수(나머지 1줄은 IN BOX 배수)였다.
+      - 공장이 여러 곳이면 공장별로 필요를 구해 품목별로 더한 뒤 박스로 올린다.
+   ② 출하 리스트 붙여넣기: JST 메일의 「출하_디이텍」 표(CODE | JST NAME | 客先 | 날짜 수량)를 붙여넣으면
+      JST 8자리 CODE → 대아 ITEM CD(M코드)·ITEM NM으로 바꿔 입고 파일 목록에 JST 한 업체로 넣는다.
+      - 수량 칸이 "84000미정"처럼 숫자+글자면 요청 수량은 숫자, 입고수량은 비워 두고 경고한다.
+      - 맨 아래 합계 줄(코드 없음)과 머리글 줄은 건너뛴다.
+      - ①이 있으면 품목별 예상 ↔ JST 출하를 대조하고, 공장은 주간 리스트에서 그 품목이 있는 공장으로 넣는다.
+   코드표: js/jst_codes.js (jst_코드.xlsx). 화면에서 새 코드표 엑셀을 넣으면 이 PC(localStorage)가 기억해 먼저 쓴다. */
 "use strict";
 const LS_JST = "inb_jst_codes_v1";
+const JST = { fc: null, paste: null };   // fc: 주간 리스트에서 읽은 JST 품목, paste: 마지막으로 붙여넣은 출하 리스트
 
 function jstCodes() { const saved = store.get(LS_JST, null); return saved && saved.map ? saved.map : JST_CODES; }
 const jstKey = (v) => clean(v).replace(/\s+/g, "");
+function jstByCd() { const m = {}; for (const [code, v] of Object.entries(jstCodes())) if (v[0]) m[up(v[0])] = { code, cd: v[0], nm: v[1], out: v[2] || 0, inb: v[3] || 0 }; return m; }
 
-// 붙여넣은 글 → [{code, name, raw, qty, tbd}] · 날짜 머리글(2026.12.15)
+// ---------------------------------------------------------------- ① 주간 리스트 → 예상 출하
+function readJstWeekly(wb) {
+  const byCd = jstByCd(), items = new Map();   // fac|cd → {fac, cd, ..., air, airNeed, ship[], stock, bal}
+  let ship = null, air = null;
+  for (const sn of wb.SheetNames) {
+    const rows = sheetRows(wb, sn);
+    for (let h = 0; h < Math.min(15, rows.length); h++) {
+      const hd = (rows[h] || []).map(up), cCd = hd.findIndex((c) => c === "ITEMCD");
+      if (cCd < 0) continue;
+      const etd = hd.map((c, i) => (c.startsWith("ETD") ? i : -1)).filter((i) => i >= 0), cPr = hd.indexOf("PURCHASEREQUEST");
+      if (etd.length && (!ship || etd.length > ship.etd.length)) ship = { sn, rows, h, hd, cCd, etd };
+      else if (cPr >= 0 && !air) air = { sn, rows, h, hd, cCd, cPr };
+      break;
+    }
+  }
+  if (!ship && !air) return null;
+  const get = (fac, cd) => { const k = `${fac}|${up(cd)}`; if (!items.has(k)) { const j = byCd[up(cd)]; items.set(k, { fac, ...j, air: 0, airNeed: "", ship: [], stock: null, bal: null }); } return items.get(k); };
+  const num = (r, i) => (i >= 0 && clean(r[i]) !== "" ? toNum(r[i]) : null);
+  const etds = ship ? ship.etd.map((i) => clean(ship.rows[ship.h][i]).replace(/^ETD\s*/i, "")) : [];
+  if (ship) {
+    const { rows, h, hd, cCd } = ship, cFac = hd.indexOf("FAC"), cSt = hd.indexOf("STOCK"), cBal = hd.indexOf("BALANCE");
+    for (let i = h + 1; i < rows.length; i++) {
+      const r = rows[i] || [], cd = clean(r[cCd]); if (!cd || !byCd[up(cd)]) continue;
+      const it = get(up(r[cFac]), cd); it.ship = ship.etd.map((c, k) => (it.ship[k] || 0) + toNum(r[c]));
+      it.stock = num(r, cSt) ?? it.stock; it.bal = num(r, cBal) ?? it.bal;
+    }
+  }
+  if (air) {
+    const { rows, h, hd, cCd, cPr } = air, cFac = hd.indexOf("FAC"), cSt = hd.indexOf("STOCK"), cBal = hd.indexOf("BALANCE"), cNeed = hd.indexOf("NEEDETD");
+    for (let i = h + 1; i < rows.length; i++) {
+      const r = rows[i] || [], cd = clean(r[cCd]); if (!cd || !byCd[up(cd)]) continue;
+      const q = toNum(String(r[cPr] ?? "").split(">>").pop()); if (q <= 0) continue;   // 600>>2,100 → 2,100
+      const it = get(up(r[cFac]), cd); it.air += q; if (cNeed >= 0 && clean(r[cNeed])) it.airNeed = clean(r[cNeed]);
+      if (it.stock == null) it.stock = num(r, cSt); if (it.bal == null) it.bal = num(r, cBal);
+    }
+  }
+  return { etds, sheets: [ship && ship.sn, air && air.sn].filter(Boolean), items: [...items.values()] };
+}
+
+// 범위 h(선박 ETD 몇 주 치), 박스 방식 → 품목(M코드)별 예상 출하
+function jstForecast(fc, h, mode) {
+  const by = new Map();
+  for (const it of fc.items) {
+    const seq = [{ at: -1, q: it.air }, ...it.ship.slice(0, h).map((q, k) => ({ at: k, q }))];
+    const stock = Math.max(0, it.stock || 0); let cum = 0, shortAt = null;
+    for (const s of seq) { cum += s.q; if (shortAt == null && s.q > 0 && cum > stock) shortAt = s.at; }
+    const need = Math.max(0, cum - stock);
+    if (!by.has(it.cd)) by.set(it.cd, { ...it, facs: [], air: 0, shipQ: 0, need: 0, stock: 0, bal: null, shortAt: null });
+    const g = by.get(it.cd);
+    g.facs.push(it.fac); g.air += it.air; g.shipQ += it.ship.slice(0, h).reduce((a, b) => a + b, 0); g.need += need; g.stock += stock;
+    if (it.bal != null) g.bal = (g.bal || 0) + it.bal;
+    if (shortAt != null && (g.shortAt == null || shortAt < g.shortAt)) g.shortAt = shortAt;
+  }
+  const ceilTo = (n, u) => Math.ceil(n / u) * u;
+  const out = [...by.values()].map((g) => {
+    let sug = g.need, unit = 0, note = "";
+    if (g.need > 0) {
+      const first = mode === "in" ? g.inb : g.out || g.inb, second = mode === "in" ? 0 : g.inb;
+      if (!first) note = "박스 수량 모름";
+      else {
+        unit = first; sug = ceilTo(g.need, unit);
+        if (g.bal != null && sug > g.bal && second && second !== first) { unit = second; sug = ceilTo(g.need, unit); }
+        if (g.bal != null && sug > g.bal) { sug = Math.max(0, g.bal); note = g.bal < g.need ? `BALANCE ${fmtNum(g.bal) || 0}뿐 (필요보다 적음)` : "BALANCE까지만"; }
+      }
+    }
+    return { ...g, sug, unit, boxes: unit ? sug / unit : null, note };
+  });
+  const atLabel = (a) => (a == null ? "" : a < 0 ? "AIR" : fc.etds[a] || "");
+  out.forEach((g) => (g.shortLabel = atLabel(g.shortAt)));
+  out.sort((a, b) => (a.shortAt ?? 99) - (b.shortAt ?? 99) || (a.nm || "").localeCompare(b.nm || ""));
+  return out;
+}
+
+async function loadJstWeekly(f) {
+  try {
+    const fc = readJstWeekly(XLSX.read(await f.arrayBuffer(), { type: "array", cellDates: true }));
+    if (!fc) { toast(`${f.name}: ITEM CD와 ETD(또는 Purchase request) 열이 있는 시트를 찾지 못했습니다`); return; }
+    if (!fc.items.length) { toast(`${f.name}: 코드표에 있는 JST 품목이 없습니다`); return; }
+    fc.file = f.name; JST.fc = fc;
+    const sel = $("jstH"); sel.innerHTML = `<option value="0">AIR만</option>` + fc.etds.map((e, k) => `<option value="${k + 1}">AIR + ${k + 1}주 (~${esc(e)})</option>`).join("");
+    sel.value = String(Math.min(1, fc.etds.length));
+    $("jstFcBox").style.display = "";
+    renderJst();
+  } catch (e) { console.error(e); toast(`${f.name}: 읽지 못했습니다 (${e.message || e})`); }
+}
+
+// ---------------------------------------------------------------- ② 출하 리스트 붙여넣기
+// 붙여넣은 글 → {date, rows:[{code, name, raw, qty, tbd}]}
 function parseJstPaste(text) {
   const lines = String(text || "").replace(/\r/g, "").split("\n").map((l) => l.split("\t").map((c) => c.replace(/ /g, " ").trim()));
   const isCode = (c) => /^\d{7,9}$/.test(c);
@@ -34,40 +131,102 @@ function parseJstPaste(text) {
   };
 }
 
-function jstVendor() {
-  const name = (typeof matchAlias === "function" && matchAlias("JST")) || (CONFIG.vendors["JST"] ? "JST" : "");
-  return name || "JST";
-}
+function jstVendor() { return (typeof matchAlias === "function" && matchAlias("JST")) || "JST"; }
 
 function addJstPaste() {
   const { date, rows } = parseJstPaste($("jstPaste").value);
   if (!rows.length) { toast("JST CODE(8자리 숫자)로 시작하는 줄을 찾지 못했습니다. 메일의 표를 CODE부터 수량까지 복사해 붙여넣어 주세요."); return; }
-  const map = jstCodes(), fac = $("jstFac").value, miss = [], noCd = [], tbd = [];
+  const map = jstCodes(), facSel = $("jstFac").value, miss = [], noCd = [], tbd = [], multi = [];
+  const fcFac = {};
+  if (JST.fc) for (const it of JST.fc.items) (fcFac[up(it.cd)] = fcFac[up(it.cd)] || new Set()).add(it.fac);
   const out = rows.map((r) => {
-    const hit = map[jstKey(r.code)];
-    if (!hit) miss.push(`${r.code} ${r.name}`); else if (!hit[0]) noCd.push(`${r.code} ${hit[1] || r.name}`);
+    const hit = map[jstKey(r.code)], cd = hit ? hit[0] : "";
+    if (!hit) miss.push(`${r.code} ${r.name}`); else if (!cd) noCd.push(`${r.code} ${hit[1] || r.name}`);
     if (r.tbd) tbd.push(`${r.code} ${r.name} (${r.raw})`);
-    return { fac, cd: hit ? hit[0] : "", maker: "JST", nm: hit ? hit[1] || r.name : r.name, req: r.qty, recv: r.tbd ? null : r.qty, jst: r.code };
+    const fs = cd && fcFac[up(cd)] ? [...fcFac[up(cd)]].filter(Boolean) : [];
+    if (fs.length > 1) multi.push(`${hit[1]}: ${fs.join("·")}`);
+    return { fac: fs.length === 1 ? fs[0] : facSel, cd, maker: "JST", nm: hit ? hit[1] || r.name : r.name, req: r.qty, recv: r.tbd ? null : r.qty, jst: r.code };
   });
+  JST.paste = rows;
   const vendor = jstVendor(), etd = date || ($("inDate").value || fmtDate(new Date())).replace(/-/g, ".");
   INB.items.push({ id: inbSeq++, file: "JST 출하 리스트(붙여넣기)", vendor, code: codeOf(vendor), etd, rows: out, open: true,
     note: [miss.length && `코드표에 없는 CODE ${miss.length}개: ${miss.join(", ")} → ITEM CD가 비어 있습니다`,
            noCd.length && `코드표에 M코드가 비어 있는 CODE: ${noCd.join(", ")}`,
-           tbd.length && `수량 미정: ${tbd.join(", ")} → 입고수량 칸을 비워 두었습니다. 확정 수량을 적어 주세요`].filter(Boolean) });
+           tbd.length && `수량 미정: ${tbd.join(", ")} → 입고수량 칸을 비워 두었습니다. 확정 수량을 적어 주세요`,
+           multi.length && `주간 리스트에서 여러 공장에 있는 품목은 고른 공장(${facSel})으로 넣었습니다: ${multi.join(", ")}`].filter(Boolean) });
   const total = out.reduce((s, r) => s + (r.recv || 0), 0), tbdSum = out.filter((r) => r.recv == null).reduce((s, r) => s + r.req, 0);
-  $("jstMsg").innerHTML = `<b>${out.length}줄</b> 넣음 · 확정 합계 ${fmtNum(total)}${tbdSum ? ` (미정 ${fmtNum(tbdSum)} 별도)` : ""} · 공장 ${esc(fac)} · 업체 ${esc(vendor)}${miss.length + noCd.length ? ` · <span class="warn">M코드 못 찾음 ${miss.length + noCd.length}</span>` : ""}${tbd.length ? ` · <span class="warn">미정 ${tbd.length}</span>` : ""} — 아래 목록에서 확인하고 받기`;
-  renderInbound();
+  $("jstMsg").innerHTML = `<b>${out.length}줄</b> 넣음 · 확정 합계 ${fmtNum(total)}${tbdSum ? ` (미정 ${fmtNum(tbdSum)} 별도)` : ""} · 공장 ${JST.fc ? "주간 리스트 기준" : esc(facSel)} · 업체 ${esc(vendor)}${miss.length + noCd.length ? ` · <span class="warn">M코드 못 찾음 ${miss.length + noCd.length}</span>` : ""}${tbd.length ? ` · <span class="warn">미정 ${tbd.length}</span>` : ""} — 아래 목록에서 확인하고 받기`;
+  renderInbound(); renderJst();
 }
 
+// ---------------------------------------------------------------- 대조 · 화면
+function jstShipped() {   // 붙여넣은 리스트 → M코드별 {qty, tbd}
+  const m = {}, map = jstCodes();
+  for (const r of JST.paste || []) { const hit = map[jstKey(r.code)]; const k = hit && hit[0] ? up(hit[0]) : "#" + r.code; const o = (m[k] = m[k] || { qty: 0, tbd: false, code: r.code, nm: hit ? hit[1] : r.name }); o.qty += r.qty; o.tbd = o.tbd || r.tbd; }
+  return m;
+}
+function jstRows() {
+  if (!JST.fc) return null;
+  const h = +$("jstH").value, mode = $("jstBoxMode").value, fc = jstForecast(JST.fc, h, mode), sh = JST.paste ? jstShipped() : null;
+  const rows = fc.filter((g) => g.need > 0 || (sh && sh[up(g.cd)]));
+  if (sh) for (const [k, s] of Object.entries(sh)) if (!rows.some((g) => up(g.cd) === k)) rows.push({ code: s.code, cd: k.startsWith("#") ? "" : k, nm: s.nm, facs: [], air: 0, shipQ: 0, need: 0, stock: null, bal: null, sug: 0, shortLabel: "", note: "주간 리스트에 없음" });
+  if (sh) rows.forEach((g) => { const s = sh[up(g.cd)] || (g.code && sh["#" + g.code]); g.jst = s ? s.qty : 0; g.jstTbd = s ? s.tbd : false; g.diff = g.jst - g.sug; });
+  return { h, mode, rows, sh };
+}
+function jstBestH() {   // 붙여넣은 JST 리스트와 가장 가까운 범위
+  if (!JST.fc || !JST.paste) return null;
+  const sh = jstShipped(), mode = $("jstBoxMode").value; let best = null;
+  for (let h = 0; h <= JST.fc.etds.length; h++) {
+    const fc = jstForecast(JST.fc, h, mode), keys = new Set([...fc.filter((g) => g.need > 0).map((g) => up(g.cd)), ...Object.keys(sh)]);
+    let err = 0; for (const k of keys) { const g = fc.find((x) => up(x.cd) === k); err += Math.abs(((sh[k] || {}).qty || 0) - (g ? g.sug : 0)); }
+    if (!best || err < best.err) best = { h, err };
+  }
+  return best;
+}
+function renderJst() {
+  const box = $("jstFc"); if (!box) return;
+  const R = jstRows();
+  if (!R) { box.innerHTML = ""; return; }
+  const { rows, sh } = R, fc = JST.fc;
+  const tot = (k) => rows.reduce((s, g) => s + (g[k] || 0), 0);
+  const best = jstBestH();
+  box.innerHTML = `<div class="hint">${esc(fc.file)} · 시트 ${esc(fc.sheets.join(", "))} · JST 품목 ${fc.items.length}줄 · 선박 ETD ${esc(fc.etds.join(", ") || "없음")}</div>`
+    + (best && best.h !== R.h ? `<div class="hint warn">붙여넣은 JST 출하와 가장 비슷한 범위: <b>${best.h ? `AIR + ${best.h}주 (~${esc(fc.etds[best.h - 1])})` : "AIR만"}</b> <button class="sm" id="btnJstBest">그 범위로 보기</button></div>` : "")
+    + `<table class="intbl"><tr><th>부족일정</th><th>CODE</th><th>ITEM CD</th><th>ITEM NM</th><th>Fac</th><th style="text-align:right">AIR</th><th style="text-align:right">선박</th><th style="text-align:right">STOCK</th><th style="text-align:right">BALANCE</th><th style="text-align:right">필요</th><th style="text-align:right">박스</th><th style="text-align:right">예상 출하</th>${sh ? `<th style="text-align:right">JST 출하</th><th style="text-align:right">차이</th>` : ""}<th>메모</th></tr>`
+    + rows.map((g) => `<tr class="${sh && g.diff ? "chg" : ""}"><td>${esc(g.shortLabel)}</td><td>${esc(g.code || "")}</td><td>${esc(g.cd)}</td><td>${esc(g.nm || "")}</td><td>${esc((g.facs || []).join("·"))}</td><td style="text-align:right">${fmtNum(g.air)}</td><td style="text-align:right">${fmtNum(g.shipQ)}</td><td style="text-align:right">${g.stock == null ? "" : fmtNum(g.stock) || 0}</td><td style="text-align:right">${g.bal == null ? "-" : fmtNum(g.bal) || 0}</td><td style="text-align:right">${fmtNum(g.need)}</td><td style="text-align:right">${g.unit ? `${fmtNum(g.unit)}×${g.boxes}` : ""}</td><td style="text-align:right"><b>${fmtNum(g.sug)}</b></td>${sh ? `<td style="text-align:right">${fmtNum(g.jst)}${g.jstTbd ? " (미정)" : ""}</td><td style="text-align:right">${g.diff ? (g.diff > 0 ? "+" : "") + fmtNum(g.diff) : ""}</td>` : ""}<td class="hint">${esc(g.note || "")}</td></tr>`).join("")
+    + `<tr><th colspan="9">합계 ${rows.length}품목</th><th style="text-align:right">${fmtNum(tot("need"))}</th><th></th><th style="text-align:right">${fmtNum(tot("sug"))}</th>${sh ? `<th style="text-align:right">${fmtNum(tot("jst"))}</th><th></th>` : ""}<th></th></tr></table>`
+    + (sh ? `<div class="hint">노란 줄 = 예상과 JST 출하가 다른 품목. 차이 + = JST가 더 보냄, − = 덜 보냄.</div>` : `<div class="hint">JST 출하 리스트를 아래에 붙여넣으면 예상과 나란히 대조합니다.</div>`);
+  const b = $("btnJstBest"); if (b) b.onclick = () => { $("jstH").value = String(best.h); renderJst(); };
+}
+function jstFcXlsx() {
+  const R = jstRows(); if (!R) return;
+  const { rows, sh } = R, hdr = ["부족일정", "CODE", "ITEM CD", "ITEM NM", "Fac", "AIR", "선박", "STOCK", "BALANCE", "필요", "박스 단위", "박스 수", "예상 출하", ...(sh ? ["JST 출하", "차이"] : []), "메모"];
+  const font = { name: "맑은 고딕", sz: 10 }, bd = { top: { style: "thin" }, bottom: { style: "thin" }, left: { style: "thin" }, right: { style: "thin" } };
+  const S = (v, o = {}) => ({ t: typeof v === "number" ? "n" : "s", v: v == null ? "" : v, z: typeof v === "number" ? "#,##0" : undefined, s: { font: { ...font, bold: !!o.b }, border: bd, alignment: { horizontal: o.al || (typeof v === "number" ? "right" : "left") }, ...(o.bg ? { fill: { patternType: "solid", fgColor: { rgb: o.bg } } } : {}) } });
+  const aoa = [hdr.map((x) => S(x, { b: true, al: "center", bg: "DDEBF7" }))];
+  for (const g of rows) {
+    const bg = sh && g.diff ? "FFF2CC" : undefined, n = (v) => (v == null || v === "" ? "" : v);
+    aoa.push([g.shortLabel, g.code || "", g.cd, g.nm || "", (g.facs || []).join("·"), n(g.air || ""), n(g.shipQ || ""), n(g.stock), n(g.bal), n(g.need || ""), n(g.unit || ""), n(g.boxes), g.sug, ...(sh ? [g.jst, g.diff || ""] : []), g.note || ""].map((v, i) => S(v, { bg, b: i === 12 })));
+  }
+  const ws = XLSX.utils.aoa_to_sheet(aoa); ws["!cols"] = [12, 10, 13, 34, 6, 9, 9, 9, 9, 9, 8, 7, 11, ...(sh ? [10, 9] : []), 24].map((w) => ({ wch: w }));
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "JST 예상 출하");
+  const d = parseISO($("inDate").value || fmtDate(new Date()));
+  download(new Blob([XLSX.write(wb, { type: "array", bookType: "xlsx" })]), `${pad2(d.getMonth() + 1)}${pad2(d.getDate())} JST 예상출하.xlsx`);
+}
+
+// ---------------------------------------------------------------- 코드표 바꾸기
 async function loadJstCodeFile(f) {
   try {
     const wb = XLSX.read(await f.arrayBuffer(), { type: "array" }), map = {};
     for (const sn of wb.SheetNames) {
       const rows = sheetRows(wb, sn);
       for (let h = 0; h < Math.min(10, rows.length); h++) {
-        const hd = (rows[h] || []).map((c) => clean(c).replace(/\s+/g, "").toUpperCase()), cCd = hd.indexOf("ITEMCD"), cCode = hd.indexOf("CODE"), cNm = hd.indexOf("ITEMNM");
+        const hd = (rows[h] || []).map(up), cCd = hd.indexOf("ITEMCD"), cCode = hd.indexOf("CODE"), cNm = hd.indexOf("ITEMNM"), cOut = hd.indexOf("OUTBOX"), cIn = hd.indexOf("INBOX");
         if (cCode < 0 || cCd < 0) continue;
-        for (let i = h + 1; i < rows.length; i++) { const r = rows[i] || [], k = jstKey(r[cCode]); if (k) map[k] = [jstKey(r[cCd]), clean(r[cNm]).replace(/\s+/g, " ")]; }
+        for (let i = h + 1; i < rows.length; i++) {
+          const r = rows[i] || [], k = jstKey(r[cCode]); if (!k) continue;
+          map[k] = [jstKey(r[cCd]), clean(r[cNm]).replace(/\s+/g, " "), cOut >= 0 ? toNum(clean(r[cOut]).replace(/\s/g, "")) : 0, cIn >= 0 ? toNum(clean(r[cIn]).replace(/\s/g, "")) : 0];
+        }
         break;
       }
       if (Object.keys(map).length) break;
@@ -76,7 +235,7 @@ async function loadJstCodeFile(f) {
     store.set(LS_JST, { name: f.name, at: fmtDate(new Date()), map });
     toast(`JST 코드표 ${Object.keys(map).length}개를 이 PC에 저장했습니다`);
   } catch (e) { console.error(e); toast(`${f.name}: 읽지 못했습니다 (${e.message || e})`); }
-  jstInfo();
+  jstInfo(); renderJst();
 }
 function jstInfo() {
   const saved = store.get(LS_JST, null);
@@ -85,9 +244,13 @@ function jstInfo() {
 }
 function bindJst() {
   $("btnJstAdd").onclick = addJstPaste;
-  $("btnJstClear").onclick = () => { $("jstPaste").value = ""; $("jstMsg").textContent = ""; };
+  $("btnJstClear").onclick = () => { $("jstPaste").value = ""; $("jstMsg").textContent = ""; JST.paste = null; renderJst(); };
   $("jstCodeFile").addEventListener("change", (e) => { const f = e.target.files[0]; if (f) loadJstCodeFile(f); e.target.value = ""; });
   $("btnJstCode").onclick = () => $("jstCodeFile").click();
-  $("btnJstReset").onclick = () => { try { localStorage.removeItem(LS_JST); } catch {} jstInfo(); toast("기본 JST 코드표로 돌아갔습니다"); };
+  $("btnJstReset").onclick = () => { try { localStorage.removeItem(LS_JST); } catch {} jstInfo(); renderJst(); toast("기본 JST 코드표로 돌아갔습니다"); };
+  $("jstWeekly").addEventListener("change", (e) => { const f = e.target.files[0]; if (f) { $("jstWeeklyName").textContent = f.name; loadJstWeekly(f); } e.target.value = ""; });
+  $("btnJstWeekly").onclick = () => $("jstWeekly").click();
+  $("jstH").addEventListener("change", renderJst); $("jstBoxMode").addEventListener("change", renderJst);
+  $("btnJstFcXlsx").onclick = jstFcXlsx;
   jstInfo();
 }

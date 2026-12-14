@@ -6,8 +6,8 @@
 <script src="js/core.js?v=15" defer></script>
 <script src="js/config.js?v=8" defer></script>
 <script src="js/inbound.js?v=12" defer></script>
-<script src="js/jst_codes.js?v=1" defer></script>
-<script src="js/inbound_jst.js?v=1" defer></script>
+<script src="js/jst_codes.js?v=2" defer></script>
+<script src="js/inbound_jst.js?v=2" defer></script>
 <style>
 :root{--bg:#f4f6fa;--card:#fff;--line:#e3e7ee;--txt:#1f2937;--mut:#6b7280;--pri:#2563eb;--pri2:#1d4ed8;--ok:#16a34a;--warn:#d97706;--err:#dc2626;--chip:#eef2ff}
 *{box-sizing:border-box}body{margin:0;font-family:'Aptos','Pretendard Variable',Pretendard,-apple-system,BlinkMacSystemFont,system-ui,'Segoe UI',Roboto,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;text-rendering:optimizeLegibility;letter-spacing:-0.01em;background:var(--bg);color:var(--txt);font-size:14px}
@@ -74,7 +74,14 @@ a.btn{display:inline-block;border-radius:10px;padding:6px 10px;font-size:13px;ba
  <div class="drop" id="dropIn"><b>업체가 입고수량을 적어 보낸 엑셀</b>을 여기에 끌어다 놓거나 클릭 (여러 업체 한꺼번에 가능)<small id="inName">아직 없음</small></div>
  <input type="file" id="inFiles" accept=".xlsx,.xls" multiple hidden>
  <div class="hint">업체가 엑셀 없이 메일 본문으로만 답했으면, <b>주간 리스트 엑셀</b>을 넣으세요. 업체별로 나눠서 보여 주니 입고수량만 적으면 됩니다.</div>
- <details id="jstBox" class="alt"><summary><b>JST 출하 리스트 붙여넣기</b> <span class="hint">— JST 메일의 「출하_디이텍」 표를 복사해 붙여넣으면 JST CODE를 M코드로 바꿔 줍니다</span></summary>
+ <details id="jstBox" class="alt"><summary><b>JST 출하 리스트 붙여넣기 · 예상 출하</b> <span class="hint">— JST 메일의 「출하_디이텍」 표를 붙여넣으면 M코드로 바꿔 주고, 주간 리스트를 넣으면 JST가 보낼 수량을 미리 계산해 대조합니다</span></summary>
+  <div class="row"><b>① 예상 출하</b><button class="sm" id="btnJstWeekly">주간 리스트 엑셀 넣기</button><span class="hint" id="jstWeeklyName">선박 및 에어리스트 엑셀 (없어도 ②만 쓸 수 있음)</span>
+   <input type="file" id="jstWeekly" accept=".xlsx,.xls" hidden></div>
+  <div id="jstFcBox" style="display:none"><div class="row"><label>범위</label><select id="jstH"></select><label>박스</label><select id="jstBoxMode"><option value="out" selected>OUT BOX(큰 박스) 우선</option><option value="in">IN BOX(작은 박스)</option></select>
+   <button class="sm" id="btnJstFcXlsx">📥 예상 출하 엑셀</button></div>
+   <div class="hint">JST처럼 계산: AIR → 선박 ETD 순서로 쌓아 STOCK을 넘는 곳이 부족일정, 필요 = 수요 − STOCK을 박스 단위로 올림(BALANCE보다 많으면 작은 박스로, 그래도 많으면 BALANCE까지). 부족일정이 빠른 순서.</div>
+   <div id="jstFc"></div></div>
+  <div class="row" style="margin-top:12px"><b>② JST 출하 리스트 붙여넣기</b></div>
   <textarea id="jstPaste" rows="7" style="width:100%;margin-top:8px;border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit" placeholder="메일의 표를 CODE 칸부터 수량 칸까지 드래그해 복사(Ctrl+C) → 여기에 붙여넣기(Ctrl+V)&#10;예) 66910000	PWAP-10V-WGL1	DE-TECH	28,000"></textarea>
   <div class="row"><label>공장</label><select id="jstFac"><option>F1</option><option selected>F2</option><option>F5</option></select>
    <button class="pri" id="btnJstAdd">입고 목록에 넣기</button><button id="btnJstClear">지우기</button>
