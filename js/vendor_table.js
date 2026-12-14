@@ -11,13 +11,16 @@ function vtRule(tblRows) {
   for (const r of tblRows.slice(1)) {
     const mk = vtNsp(r[1]) ? clean(r[1]).toUpperCase() : "";
     if (mk && !maker.has(mk)) maker.set(mk, clean(r[0]));
-    if (clean(r[4]) && clean(r[5])) ex.push({ vendor: clean(r[4]), nm: vtNsp(r[5]), codes: clean(r[7]).split(",").map((x) => x.trim()).filter(Boolean) });
+    if (clean(r[4]) && clean(r[5])) ex.push({ vendor: clean(r[4]), nm: vtNsp(r[5]), mk: clean(r[6]).toUpperCase(), codes: clean(r[7]).split(",").map((x) => x.trim()).filter(Boolean) });
   }
   return (cd, nm, mk) => {
     const n = vtNsp(nm);
     for (const e of ex) if (e.codes.includes(cd) && n.startsWith(e.nm)) return e.vendor;
     for (const e of ex) if (n === e.nm) return e.vendor;
-    return maker.get(clean(mk).toUpperCase()) || "";
+    // 예외 표에 없는 JST 품목: 매크로처럼 JST 예외 거래처를 모두 적는다 ("한국제이에스티(주) [2490] / (주)더콘아이엔티엘 [4360]")
+    const M = clean(mk).toUpperCase();
+    if (M === "JST") { const vs = uniq(ex.filter((e) => e.mk === "JST").map((e) => e.vendor)); if (vs.length) return vs.join(" / "); }
+    return maker.get(M) || "";
   };
 }
 // 쓸 거래처 표: 이 PC에 새로 넣은 표가 내장 표보다 새 것이면 그것, 아니면 내장 표
