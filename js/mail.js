@@ -70,7 +70,9 @@ const BLOCK_LINE_DEFAULT = { 안내문구: "{첨부하기} 내용으로 금주 {
 function blockLine(settings, key, date) {
   const t = settings[key] != null ? String(settings[key]) : BLOCK_LINE_DEFAULT[key];
   if (!clean(t)) return "";
-  const line = esc(t).replace(/\{입고일\}/g, date ? shortDate(date) : "");
+  // {입고일}=12/17일(수) 통째로, {입고월}·{입고날}·{입고요일}=그 날짜의 월·일·요일만 (메일 문구 고치기에서 날짜 모양을 바꿀 때)
+  const line = esc(t).replace(/\{입고일\}/g, date ? shortDate(date) : "").replace(/\{입고월\}/g, date ? date.getMonth() + 1 : "")
+    .replace(/\{입고날\}/g, date ? date.getDate() : "").replace(/\{입고요일\}/g, date ? weekdayKo(date) : "");
   return P(/제목줄$/.test(key) ? `<b>${line}</b>` : line);   // 표 위 제목 줄은 보내던 메일처럼 줄 전체 굵게
 }
 function buildShipBody(v, air, ship, etdSel, airDate, shipDate, settings, attached, friday = false) {

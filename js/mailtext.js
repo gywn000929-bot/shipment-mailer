@@ -26,7 +26,8 @@ function mtPh(name) {
     선박: { text: "📋 선박리스트 (노란색 수량, ○/○일(수) 입고 요망) + 선박 표 또는 첨부 안내", block: true, tip: "이 자리에 선박 표가 자동으로 들어갑니다" },
     에어: { text: "✈ 에어리스트 (노란색 수량, ○/○일 입고 요망) + 에어 표", block: true, tip: "이 자리에 에어 표가 자동으로 들어갑니다" },
     표: { text: "📋 긴급 자재 표 (NO · 품목명 · 미납수량 합계 · AIR 수량 · 부족일정)", block: true, tip: "이 자리에 표가 자동으로 들어갑니다" },
-    입고일: { text: "○/○일(요일)", tip: "입고 요망 날짜 (자동, 굵게)" },
+    입고일: { text: "○/○일(요일)", tip: "입고 요망 날짜 (자동, 굵게)", editable: true },
+    입고월: { text: "○", tip: "입고 요망 날짜의 월 (자동)" }, 입고날: { text: "○", tip: "입고 요망 날짜의 일 (자동)" }, 입고요일: { text: "요일", tip: "입고 요망 날짜의 요일 (자동: 월·화·수 …)" },
     추가문구: { text: "업체별 추가 문구 (있는 업체만)", tip: "업체 시트의 '주문서추가문구'. 없는 업체는 이 줄이 빠집니다" },
     호칭: { text: "호칭", tip: "호칭은 메일에 넣지 않습니다 (항상 빈칸)" },
     월: { text: String(m), tip: "월 (자동)" }, 주: { text: String(w), tip: "주 (자동)" },
@@ -59,7 +60,7 @@ function mtChip(name) {
     const lines = MT_BLOCK_LINES[name].map(([k, note]) => `<div class="mtHead" contenteditable="true" spellcheck="false" data-key="${k}">${mtLineHtml(mtBlockLineVal(k))}</div>${note ? `<span class="mtNote">↑ ${note}</span>` : ""}`).join("");
     return `<div class="mtChip blk mtBlk" contenteditable="false" data-ph="${esc(name)}" title="표 위 글자는 눌러서 고칠 수 있습니다. 회색 표 칸은 자동으로 들어갑니다">${lines}<div class="mtTbl">${name === "선박" ? "📋 선박 표 (자동 · 엑셀 첨부 업체는 표 대신 위 안내 문구)" : "✈ 에어 표 (자동)"}</div></div>`;
   }
-  return `<span class="mtChip${p.block ? " blk" : ""}${p.editable ? " ed" : ""}" contenteditable="false" data-ph="${esc(name)}" title="${esc(p.tip)}${p.editable ? " — 누르면 보통 글자로 바뀌어 직접 고칠 수 있습니다(그 대신 업체마다 자동으로 바뀌지 않음)" : " — 지우거나 옮길 수 있습니다"}">${esc(p.text)}${p.editable ? ' <b class="mtPen">✎ 고치기</b>' : ""}</span>`;
+  return `<span class="mtChip${p.block ? " blk" : ""}${p.editable ? " ed" : ""}" contenteditable="false" data-ph="${esc(name)}" title="${esc(p.tip)}${name === "입고일" ? " — 누르면 월·일·요일 칸으로 나뉘어 '/', '일(', ')' 같은 글자를 고치거나 요일 칸을 지울 수 있습니다" : p.editable ? " — 누르면 보통 글자로 바뀌어 직접 고칠 수 있습니다(그 대신 업체마다 자동으로 바뀌지 않음)" : " — 지우거나 옮길 수 있습니다"}">${esc(p.text)}${p.editable ? ' <b class="mtPen">✎ 고치기</b>' : ""}</span>`;
 }
 function mtLineHtml(line) {
   // 인사는 회색 칸 대신 보통 글자로 보여 바로 고친다 (설정의 출하요청인사 + 발신자소개 그대로)
@@ -115,7 +116,7 @@ function renderMailText() {
    <div class="mtSigLbl">서명 <span class="hint" style="margin:0">(모든 메일 공통 · Outlook이 서명을 스스로 넣는 PC면 비워 두세요)</span></div>
    <div class="mtBody mtSig" id="mtSig" contenteditable="true" spellcheck="false" style="font-family:${fontCss};font-size:${size}pt;${bold ? "font-weight:bold" : ""}">${mtToHtml(mtVal("서명"))}</div>
   </div>
-  <div class="hint">글자를 눌러 바로 고치세요. 인사·안내 줄·표 위 제목 줄 같은 문구는 모두 바로 고칠 수 있습니다. <span class="mtChip">회색 칸</span>은 메일을 만들 때 자동으로 채워지는 부분(표·날짜·업체 이름 등)이고, <b class="mtPen">✎ 고치기</b>가 붙은 회색 칸(첨부/하기, 선박 리스트)은 누르면 보통 글자로 바뀌어 직접 고칠 수 있습니다. 표 위 "선박리스트 (…)" 같은 글자는 눌러서 고칠 수 있습니다(에어 제목 줄은 월요일·금요일 메일 공통). 필요 없으면 지우고, 다른 곳으로 끌어다 옮길 수 있습니다. 실수로 지웠으면 "↺ 이 메일 원래대로".</div>`;
+  <div class="hint">글자를 눌러 바로 고치세요. 인사·안내 줄·표 위 제목 줄 같은 문구는 모두 바로 고칠 수 있습니다. <span class="mtChip">회색 칸</span>은 메일을 만들 때 자동으로 채워지는 부분(표·날짜·업체 이름 등)이고, <b class="mtPen">✎ 고치기</b>가 붙은 회색 칸(첨부/하기, 선박 리스트)은 누르면 보통 글자로 바뀌어 직접 고칠 수 있습니다. 날짜 칸(○/○일(요일))을 누르면 월·일·요일 칸으로 나뉘어, 날짜는 자동 그대로 두고 모양(예: 12/17(수), 12월 17일 수요일)이나 요일 표시를 고칠 수 있습니다. 표 위 "선박리스트 (…)" 같은 글자는 눌러서 고칠 수 있습니다(에어 제목 줄은 월요일·금요일 메일 공통). 필요 없으면 지우고, 다른 곳으로 끌어다 옮길 수 있습니다. 실수로 지웠으면 "↺ 이 메일 원래대로".</div>`;
   mtMarkChanged();
 }
 function mtMarkChanged() {
@@ -132,9 +133,12 @@ function bindMailText() {
     const chip = e.target.closest(".mtChip.ed");   // 고칠 수 있는 회색 칸(첨부/하기, 리스트 종류 …)을 누르면 그 글자를 적은 보통 글자로 바꾼다
     if (chip) {
       const p = mtPh(chip.dataset.ph), host = chip.parentElement.closest("[data-key], #mtSubj, #mtBody, #mtSig");
-      chip.replaceWith(document.createTextNode(p.as ?? p.text));
+      if (chip.dataset.ph === "입고일") {   // 날짜 칸은 월·일·요일 회색 칸 + 사이 글자(보통 글자)로 나눈다. 날짜는 계속 자동
+        const t = document.createElement("template"); t.innerHTML = mtLineHtml("{입고월}/{입고날}일({입고요일})");
+        chip.replaceWith(t.content);
+      } else chip.replaceWith(document.createTextNode(p.as ?? p.text));
       if (host) host.dispatchEvent(new Event("input", { bubbles: true }));
-      toast("보통 글자로 바꿨습니다. 바로 고치세요. (되돌리려면 ↺ 이 메일 원래대로)"); return;
+      toast(chip.dataset.ph === "입고일" ? "날짜를 월·일·요일 칸으로 나눴습니다. 사이 글자를 고치거나, 요일이 필요 없으면 요일 칸을 지우세요." : "보통 글자로 바꿨습니다. 바로 고치세요. (되돌리려면 ↺ 이 메일 원래대로)"); return;
     }
     if (e.target.id === "mtReset") {
       const m = MT_MAILS.find((x) => x.id === MT_CUR);
