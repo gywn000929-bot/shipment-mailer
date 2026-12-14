@@ -8,6 +8,13 @@
 
 ---
 
+## 2026-12-15 · 주간 리스트에 반장님 시트 추가 (PR #99)
+
+### 1. 완료한 일
+- 리스트 엑셀에 "반장님" 시트를 만든다(거래처코드 다음). 에어 중 NEED ETD가 URGENT인 품목 전부 + HAENGSUNG·KYOCERA·YAZAKI(YAXAKI)·KUM·AMPHENOL·KET·HIROSE는 납기 관계없이 전부.
+- 칸: FAC, Item cd, Maker, Part Name, Purchase request, STOCK, Pallet No(빈칸), 대기(빈칸), Short Del., NEED ETD. 업체·품목명 순.
+- 사용자가 만든 12월 3째주 파일과 비교: 44줄, 순서까지 같음.
+
 ## 2026-12-15 · 주간 리스트: 1·2공장 ETD를 순서대로 맞추기 (PR #98)
 
 ### 1. 완료한 일
