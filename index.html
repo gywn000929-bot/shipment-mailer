@@ -7,7 +7,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script src="js/core.js?v=15" defer></script>
-<script src="js/config.js?v=14" defer></script>
+<script src="js/config.js?v=15" defer></script>
 <script src="js/vendor_table.js?v=2" defer></script>
 <script src="js/lists.js?v=18" defer></script>
 <script src="js/mail.js?v=24" defer></script>
@@ -15,7 +15,7 @@
 <script src="js/mailtext.js?v=8" defer></script>
 <script src="js/internal.js?v=1" defer></script>
 <script src="js/order.js?v=4" defer></script>
-<script src="js/ui.js?v=34" defer></script>
+<script src="js/ui.js?v=35" defer></script>
 <style>
 :root{--bg:#f4f6fa;--card:#fff;--line:#e3e7ee;--txt:#1f2937;--mut:#6b7280;--pri:#2563eb;--pri2:#1d4ed8;--ok:#16a34a;--warn:#d97706;--err:#dc2626;--chip:#eef2ff}
 *{box-sizing:border-box}body{margin:0;font-family:'Aptos','Pretendard Variable',Pretendard,-apple-system,BlinkMacSystemFont,system-ui,'Segoe UI',Roboto,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;text-rendering:optimizeLegibility;letter-spacing:-0.01em;background:var(--bg);color:var(--txt);font-size:14px}
@@ -157,7 +157,7 @@ html:not(.me) .menuBox [data-me]{display:none}
    <a class="btn sm" href="list.html">📋 주간 리스트 만들기</a>
    <a class="btn sm" href="inbound.html">📥 입고 파일 만들기</a>
    <a class="btn sm" href="balju.html">🧮 발주 점검 (따로 열기)</a>
-   <a data-me class="btn sm" href="gyejang.html">📨 계장님께 메일 (따로 열기)</a>
+   <a data-me class="btn sm" href="gyejang.html">📨 리스트 공유 메일 (따로 열기)</a>
    <a data-me class="btn sm" href="check.html">📝 수주 등록 확인</a>
    <a class="btn sm" href="chulgo.html">🚢 출고 점검</a>
    <a data-me class="btn sm" id="lnkTodo" href="kim.html">📅 이번 주 할 일</a>
@@ -257,7 +257,7 @@ document.querySelectorAll("#tabs a").forEach(function(a){if(a.dataset.tab===t)a.
  <div id="ordOut"></div>
  <div class="hint">두 파일을 넣으면 바로 점검합니다. 품목(공장+M코드)마다 달별 필요량(ETD 월) · 기발주(ERP 납기월 — 엑셀에 있는 납기 달이 모두 열로 나옵니다) · 재고를 맞춰 모자라는 달에 <b>추가 발주</b> 수량을 추천합니다. 결과 아래 메일 목록에 업체로 보낼 <b>발주 잔량 일정 확인 메일</b>도 만들어집니다. ERP가 없는 PC에서도 됩니다.</div>
 </section>
-<section class="card full" id="intCard" data-modes="int"><h2><span class="step">2</span> 계장님께 보낼 메일</h2>
+<section class="card full" id="intCard" data-modes="int"><h2><span class="step">2</span> 리스트 공유 메일</h2>
  <div class="drop big" id="dropInt"><b>주간 리스트 엑셀</b>을 여기에 끌어다 놓거나 클릭<small id="intName">아직 없음</small></div>
  <input type="file" id="intFile" accept=".xlsx,.xls" hidden>
  <div class="row"><label>메일</label><select id="intKind"><option value="auto">자동 (출고수량 열이 있으면 ③ REMAIN, 없으면 ① 리스트)</option><option value="list">① 월요일: 선박 및 에어리스트 (엑셀 첨부)</option><option value="air">② 월요일 오후: 에어 업데이트 전체 리스트 (본문 표)</option><option value="remain">③ 수요일: 금요일 에어 REMAIN 리스트 (본문 표 + 엑셀 첨부)</option></select></div>
@@ -307,7 +307,7 @@ document.querySelectorAll("#tabs a").forEach(function(a){if(a.dataset.tab===t)a.
   <li><b>메일 문구를 고치려면</b> 위쪽 <b>✉ 메일 문구 고치기</b>(Outlook 새 메일 창처럼 바로 고침), <b>업체 메일 주소는</b> <b>🏢 업체 주소</b>. 고친 뒤 "저장하고 설정 파일 받기"를 누르면 올리는 방법이 화면에 나옵니다. 올리기 전까지는 이 PC에서만 적용됩니다(위쪽 노란 알림).</li>
   <li>"업체를 모르는 품목"이 나오면 미지정 업체 지정하기에서 업체를 골라 저장하고 미리보기를 다시 누릅니다. "받는 사람 없음" 업체는 그 칸에 메일 주소를 적고 저장하면 됩니다.</li>
   <li><b>제일 빠른 방법</b>: 엑셀이나 주문서 PDF를 화면 <b>아무 곳에나</b> 끌어다 놓으면 메일 종류를 알아서 고르고 바로 만듭니다(선박 표가 있으면 월요일, 출고수량·Remain 열만 있으면 수요일 REMAIN, PDF는 주문서). REMAIN 메일 본문의 표는 화면 아무 곳에서나 Ctrl+V 해도 됩니다. 기준 주는 리스트의 NEED ETD 날짜로 자동으로 잡힙니다.</li>
-  <li><b>📨 계장님께</b>는 따로 여는 링크입니다(<a href="gyejang.html">gyejang.html</a>, ☰ 더보기에도 있음). <b>🧮 발주 점검</b>도 <a href="balju.html">balju.html</a>로 따로 엽니다. 계장님께 화면에 주간 리스트 엑셀을 넣으면 ① 월요일 리스트 메일(엑셀 첨부) ② 월요일 오후 에어 업데이트 전체 리스트(본문 표) ③ 수요일 REMAIN 리스트(본문 표 + 엑셀 첨부)를 만듭니다. 출고수량 열이 있으면 자동으로 ③.</li>
+  <li><b>📨 리스트 공유 메일</b>은 따로 여는 링크입니다(<a href="gyejang.html">gyejang.html</a>, ☰ 더보기에도 있음). <b>🧮 발주 점검</b>도 <a href="balju.html">balju.html</a>로 따로 엽니다. 계장님께 화면에 주간 리스트 엑셀을 넣으면 ① 월요일 리스트 메일(엑셀 첨부) ② 월요일 오후 에어 업데이트 전체 리스트(본문 표) ③ 수요일 REMAIN 리스트(본문 표 + 엑셀 첨부)를 만듭니다. 출고수량 열이 있으면 자동으로 ③.</li>
   <li><b>화요일 에어</b>(월요일 주간 리스트): KET 품목과 "에어 장납" 시트(시트 이름에 '장납')에 있는 품목은 NEED ETD와 상관없이 모두, 나머지 업체는 NEED ETD가 <b>URGENT</b>인 품목만 넣습니다. 장납 시트가 없는 주에는 이 PC가 지난번에 읽은 장납 목록을 씁니다.</li>
   <li><b>금요일 에어</b>(수요일 REMAIN 리스트): 받은 엑셀을 그대로 위 칸에 끌어다 놓습니다. AIR 시트의 <b>Purchase request − 출고수량</b>이 남은 품목(Remain)만 업체별로 만들고, 제목 끝에 "(금요일 에어)"가 붙습니다. 기준 주는 이번 주로 자동으로 잡힙니다.</li>
   <li>선박리스트 파일 안에 Air 시트가 같이 있으면 선박 칸에만 넣어도 에어까지 자동으로 만듭니다. 에어 표가 여러 시트(Air, Air up)면 Remain 열이 있는 시트를 쓰고, 파일 아래 "에어 시트"에서 바꿀 수 있습니다.</li>
