@@ -338,10 +338,12 @@ def build_body(vendor, air_df, ship_df, etd_sel, month, week, air_date, ship_dat
         out += [p(html.escape(vendor["recv_line"])), br]
     greet = (vendor["title"] + " " if vendor["title"] else "") + (str(settings.get("출하요청인사") or "").strip() or "안녕하세요.") + " " + settings.get("발신자소개", "대아홀딩스 남효주 입니다.")
     out.append(p(html.escape(greet)))
-    if has_ship:
-        out.append(p(("첨부" if attached else "하기") + " 내용으로 금주 선박 리스트 송부 드립니다."))
-    else:
-        out.append(p("하기 내용으로 금주 에어 리스트 송부 드립니다."))
+    # 안내 줄: 설정 "안내문구" (브라우저 메일 문구 고치기 화면과 같은 칸). {첨부하기}=첨부/하기, {리스트}=선박 리스트/에어 리스트
+    guide = settings.get("안내문구")
+    guide = "{첨부하기} 내용으로 금주 {리스트} 송부 드립니다." if guide is None else str(guide)
+    guide = guide.replace("{첨부하기}", "첨부" if has_ship and attached else "하기").replace("{리스트}", "선박 리스트" if has_ship else "에어 리스트")
+    if guide.strip():
+        out.append(p(html.escape(guide)))
 
     if has_ship:
         out.append(p(f"선박리스트 (노란색 수량, <b>{short_date(ship_date)}</b> 입고 요망)"))

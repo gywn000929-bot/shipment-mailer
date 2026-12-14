@@ -11,7 +11,7 @@ const MT_MAILS = [
   { id: "po", label: "📄 주문서", subj: "주문서제목형식", body: "주문서본문", def: () => "안녕하세요. " + (mtVal("발신자소개") || "대아홀딩스 남효주 입니다.") + "\n수고 많으십니다.\n\n상기 제목에 따라 주문서 송부하오니\n첨부파일 확인 및 수신 여부 회신 부탁드리겠습니다.\n\n{추가문구}\n\n감사합니다.", to: "업체마다 자동 (주문서 PDF의 거래처)" },
   { id: "urg", label: "🚨 KET 긴급 자재", subj: "긴급제목형식", body: "긴급본문", def: () => "수고많으십니다. " + (mtVal("발신자소개") || "") + "\n\n하기 긴급 자재 건 납기 확인 후 회신 부탁드립니다.\n\n{표}\n\n감사합니다.", to: "KET (설정 '긴급메일업체')" },
 ];
-const MT_KEYS = ["제목형식", "금요에어제목접미", "출하요청본문", "금요에어본문", "주문서제목형식", "주문서본문", "긴급제목형식", "긴급본문", "서명", "공통참조", "본문굵게", "본문크기", "본문글꼴", "선박제목줄", "선박첨부안내", "에어제목줄"];
+const MT_KEYS = ["제목형식", "금요에어제목접미", "출하요청본문", "금요에어본문", "주문서제목형식", "주문서본문", "긴급제목형식", "긴급본문", "서명", "공통참조", "본문굵게", "본문크기", "본문글꼴", "선박제목줄", "선박첨부안내", "에어제목줄", "안내문구"];
 const MT_SUBJ_DEF = { 제목형식: "대아홀딩스 {월}월 {주}째주 출하 요청의 건", 금요에어제목접미: "(금요일 에어)", 주문서제목형식: "대아 주문서-{PO}", 긴급제목형식: "대아홀딩스 {월}월 {주}째주 긴급 자재의 건" };
 
 // 자동으로 채워지는 자리: 화면에 보일 글자와 모양(block = 한 줄 전체 차지)
@@ -20,7 +20,9 @@ function mtPh(name) {
   const greet = (clean(mtVal("출하요청인사")) || "안녕하세요.") + " " + (mtVal("발신자소개") || "");
   const P = {
     인사: { text: greet, tip: "인사 — 눌러서 글자로 바꾸면 직접 고칠 수 있습니다", editable: true },
-    안내: { text: "첨부/하기 내용으로 금주 선박 리스트 송부 드립니다.", tip: "선박 표가 본문에 있으면 '하기', 엑셀 첨부면 '첨부', 에어만 있으면 '에어 리스트'로 자동으로 바뀝니다" },
+    안내: { text: "첨부/하기 내용으로 금주 선박 리스트 송부 드립니다.", tip: "안내 줄" },
+    첨부하기: { text: "첨부/하기", tip: "선박 표가 본문에 있으면 '하기', 엑셀 첨부면 '첨부' (자동)" },
+    리스트: { text: "선박 리스트", tip: "선박이 있으면 '선박 리스트', 에어만 있으면 '에어 리스트' (자동)" },
     선박: { text: "📋 선박리스트 (노란색 수량, ○/○일(수) 입고 요망) + 선박 표 또는 첨부 안내", block: true, tip: "이 자리에 선박 표가 자동으로 들어갑니다" },
     에어: { text: "✈ 에어리스트 (노란색 수량, ○/○일 입고 요망) + 에어 표", block: true, tip: "이 자리에 에어 표가 자동으로 들어갑니다" },
     표: { text: "📋 긴급 자재 표 (NO · 품목명 · 미납수량 합계 · AIR 수량 · 부족일정)", block: true, tip: "이 자리에 표가 자동으로 들어갑니다" },
@@ -50,6 +52,9 @@ const MT_BLOCK_LINES = { 선박: [["선박제목줄", ""], ["선박첨부안내"
 function mtBlockLineVal(k) { const v = mtVal(k); return ED && ED.settings.some((x) => x[0] === k) ? v : (CONFIG.settings[k] != null ? CONFIG.settings[k] : BLOCK_LINE_DEFAULT[k]); }
 function mtChip(name) {
   const p = mtPh(name);
+  if (name === "안내") {   // 안내 줄: 글자는 그 자리에서 고치고, 첨부/하기·리스트 종류만 회색 칸
+    return `<div class="mtChip blk mtBlk mtGuide" contenteditable="false" data-ph="안내" title="눌러서 고칠 수 있습니다. 회색 칸(첨부/하기, 리스트 종류)은 업체마다 자동으로 바뀝니다"><div class="mtHead" contenteditable="true" spellcheck="false" data-key="안내문구">${mtLineHtml(mtBlockLineVal("안내문구"))}</div></div>`;
+  }
   if (MT_BLOCK_LINES[name]) {
     const lines = MT_BLOCK_LINES[name].map(([k, note]) => `<div class="mtHead" contenteditable="true" spellcheck="false" data-key="${k}">${mtLineHtml(mtBlockLineVal(k))}</div>${note ? `<span class="mtNote">↑ ${note}</span>` : ""}`).join("");
     return `<div class="mtChip blk mtBlk" contenteditable="false" data-ph="${esc(name)}" title="표 위 글자는 눌러서 고칠 수 있습니다. 회색 표 칸은 자동으로 들어갑니다">${lines}<div class="mtTbl">${name === "선박" ? "📋 선박 표 (자동 · 엑셀 첨부 업체는 표 대신 위 안내 문구)" : "✈ 에어 표 (자동)"}</div></div>`;
@@ -128,7 +133,7 @@ function bindMailText() {
     if (e.target.id === "mtReset") {
       const m = MT_MAILS.find((x) => x.id === MT_CUR);
       for (const k of [m.subj, m.body]) mtSet(k, mtBase(k) ?? "");
-      for (const k of m.id === "mon" ? ["선박제목줄", "선박첨부안내", "에어제목줄"] : m.id === "fri" ? ["에어제목줄"] : []) mtSet(k, mtBase(k) ?? BLOCK_LINE_DEFAULT[k]);
+      for (const k of m.id === "mon" ? ["안내문구", "선박제목줄", "선박첨부안내", "에어제목줄"] : m.id === "fri" ? ["에어제목줄"] : []) mtSet(k, mtBase(k) ?? BLOCK_LINE_DEFAULT[k]);
       renderMailText(); toast("이 메일의 제목·본문을 올려 둔 설정대로 되돌렸습니다.");
     }
   });
