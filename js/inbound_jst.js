@@ -20,10 +20,15 @@ const JST = { fc: null, paste: null };   // fc: 주간 리스트에서 읽은 JS
 function jstCodes() { const saved = store.get(LS_JST, null); return saved && saved.map ? saved.map : JST_CODES; }
 const jstKey = (v) => clean(v).replace(/\s+/g, "");
 function jstByCd() { const m = {}; for (const [code, v] of Object.entries(jstCodes())) if (v[0]) m[up(v[0])] = { code, cd: v[0], nm: v[1], out: v[2] || 0, inb: v[3] || 0 }; return m; }
+// 같은 JST 품목이 공장마다 M코드가 다를 수 있다(SSF-21T-P1.4AB (W): F2 M030-002514, F5 M030-002487).
+// 코드표에 없는 M코드는 품명(공백·"(JST)" 무시)으로 찾는다.
+const jstNmKey = (s) => up(s).replace(/\(JST\)/g, "");
+function jstByName() { const m = {}; for (const [code, v] of Object.entries(jstCodes())) if (v[1]) m[jstNmKey(v[1])] = { code, cd: v[0], nm: v[1], out: v[2] || 0, inb: v[3] || 0 }; return m; }
 
 // ---------------------------------------------------------------- ① 주간 리스트 → 예상 출하
 function readJstWeekly(wb) {
-  const byCd = jstByCd(), items = new Map();   // fac|cd → {fac, cd, ..., air, airNeed, ship[], stock, bal}
+  const byCd = jstByCd(), byNm = jstByName(), items = new Map(), viaName = new Set();
+  const find = (cd, nm) => byCd[up(cd)] || byNm[jstNmKey(nm)];   // fac|cd → {fac, cd, ..., air, airNeed, ship[], stock, bal}
   let ship = null, air = null;
   for (const sn of wb.SheetNames) {
     const rows = sheetRows(wb, sn);
@@ -37,27 +42,27 @@ function readJstWeekly(wb) {
     }
   }
   if (!ship && !air) return null;
-  const get = (fac, cd) => { const k = `${fac}|${up(cd)}`; if (!items.has(k)) { const j = byCd[up(cd)]; items.set(k, { fac, ...j, air: 0, airNeed: "", ship: [], stock: null, bal: null }); } return items.get(k); };
+  const get = (fac, cd, j) => { const k = `${fac}|${up(cd)}`; if (!items.has(k)) { if (!byCd[up(cd)]) viaName.add(`${fac} ${cd} → ${j.code}`); items.set(k, { fac, ...j, cd, air: 0, airNeed: "", ship: [], stock: null, bal: null }); } return items.get(k); };
   const num = (r, i) => (i >= 0 && clean(r[i]) !== "" ? toNum(r[i]) : null);
   const etds = ship ? ship.etd.map((i) => clean(ship.rows[ship.h][i]).replace(/^ETD\s*/i, "")) : [];
   if (ship) {
-    const { rows, h, hd, cCd } = ship, cFac = hd.indexOf("FAC"), cSt = hd.indexOf("STOCK"), cBal = hd.indexOf("BALANCE");
+    const { rows, h, hd, cCd } = ship, cFac = hd.indexOf("FAC"), cSt = hd.indexOf("STOCK"), cBal = hd.indexOf("BALANCE"), cNm = hd.findIndex((c) => c === "ITEMNM" || c === "PARTNAME");
     for (let i = h + 1; i < rows.length; i++) {
-      const r = rows[i] || [], cd = clean(r[cCd]); if (!cd || !byCd[up(cd)]) continue;
-      const it = get(up(r[cFac]), cd); it.ship = ship.etd.map((c, k) => (it.ship[k] || 0) + toNum(r[c]));
+      const r = rows[i] || [], cd = clean(r[cCd]), j = cd && find(cd, cNm >= 0 ? r[cNm] : ""); if (!j) continue;
+      const it = get(up(r[cFac]), cd, j); it.ship = ship.etd.map((c, k) => (it.ship[k] || 0) + toNum(r[c]));
       it.stock = num(r, cSt) ?? it.stock; it.bal = num(r, cBal) ?? it.bal;
     }
   }
   if (air) {
-    const { rows, h, hd, cCd, cPr } = air, cFac = hd.indexOf("FAC"), cSt = hd.indexOf("STOCK"), cBal = hd.indexOf("BALANCE"), cNeed = hd.indexOf("NEEDETD");
+    const { rows, h, hd, cCd, cPr } = air, cFac = hd.indexOf("FAC"), cSt = hd.indexOf("STOCK"), cBal = hd.indexOf("BALANCE"), cNeed = hd.indexOf("NEEDETD"), cNm = hd.findIndex((c) => c === "PARTNAME" || c === "ITEMNM");
     for (let i = h + 1; i < rows.length; i++) {
-      const r = rows[i] || [], cd = clean(r[cCd]); if (!cd || !byCd[up(cd)]) continue;
+      const r = rows[i] || [], cd = clean(r[cCd]), j = cd && find(cd, cNm >= 0 ? r[cNm] : ""); if (!j) continue;
       const q = toNum(String(r[cPr] ?? "").split(">>").pop()); if (q <= 0) continue;   // 600>>2,100 → 2,100
-      const it = get(up(r[cFac]), cd); it.air += q; if (cNeed >= 0 && clean(r[cNeed])) it.airNeed = clean(r[cNeed]);
+      const it = get(up(r[cFac]), cd, j); it.air += q; if (cNeed >= 0 && clean(r[cNeed])) it.airNeed = clean(r[cNeed]);
       if (it.stock == null) it.stock = num(r, cSt); if (it.bal == null) it.bal = num(r, cBal);
     }
   }
-  return { etds, sheets: [ship && ship.sn, air && air.sn].filter(Boolean), items: [...items.values()] };
+  return { etds, sheets: [ship && ship.sn, air && air.sn].filter(Boolean), items: [...items.values()], viaName: [...viaName] };
 }
 
 // 범위 h(선박 ETD 몇 주 치), 박스 방식 → 품목(M코드)별 예상 출하
@@ -68,9 +73,9 @@ function jstForecast(fc, h, mode) {
     const stock = Math.max(0, it.stock || 0); let cum = 0, shortAt = null;
     for (const s of seq) { cum += s.q; if (shortAt == null && s.q > 0 && cum > stock) shortAt = s.at; }
     const need = Math.max(0, cum - stock);
-    if (!by.has(it.cd)) by.set(it.cd, { ...it, facs: [], air: 0, shipQ: 0, need: 0, stock: 0, bal: null, shortAt: null });
-    const g = by.get(it.cd);
-    g.facs.push(it.fac); g.air += it.air; g.shipQ += it.ship.slice(0, h).reduce((a, b) => a + b, 0); g.need += need; g.stock += stock;
+    if (!by.has(it.code)) by.set(it.code, { ...it, cds: [], facs: [], air: 0, shipQ: 0, need: 0, stock: 0, bal: null, shortAt: null });
+    const g = by.get(it.code);
+    g.facs.push(it.fac); if (!g.cds.includes(it.cd)) g.cds.push(it.cd); g.cd = g.cds.join(" / "); g.air += it.air; g.shipQ += it.ship.slice(0, h).reduce((a, b) => a + b, 0); g.need += need; g.stock += stock;
     if (it.bal != null) g.bal = (g.bal || 0) + it.bal;
     if (shortAt != null && (g.shortAt == null || shortAt < g.shortAt)) g.shortAt = shortAt;
   }
@@ -140,13 +145,14 @@ function addJstPaste() {
   if (!rows.length) { toast("JST CODE(8자리 숫자)로 시작하는 줄을 찾지 못했습니다. 메일의 표를 CODE부터 수량까지 복사해 붙여넣어 주세요."); return; }
   const map = jstCodes(), facSel = $("jstFac").value, miss = [], noCd = [], tbd = [], multi = [], notIn = [];
   const fcFac = {};
-  if (JST.fc) for (const it of JST.fc.items) (fcFac[up(it.cd)] = fcFac[up(it.cd)] || new Set()).add(it.fac);
+  if (JST.fc) for (const it of JST.fc.items) (fcFac[it.code] = fcFac[it.code] || []).push(it);   // JST CODE → 주간 리스트의 [{fac, cd}]
   const out = rows.map((r) => {
-    const hit = map[jstKey(r.code)], cd = hit ? hit[0] : "";
+    const hit = map[jstKey(r.code)], inList = (fcFac[jstKey(r.code)] || []).filter((x) => x.fac);
+    const cd = inList.length === 1 ? inList[0].cd : hit ? hit[0] : "";   // 리스트에 한 공장만 있으면 그 공장의 M코드
     if (!hit) miss.push(`${r.code} ${r.name}`); else if (!cd) noCd.push(`${r.code} ${hit[1] || r.name}`);
     if (r.tbd) tbd.push(`${r.code} ${r.name} (${r.raw})`);
-    const fs = cd && fcFac[up(cd)] ? [...fcFac[up(cd)]].filter(Boolean) : [];
-    if (fs.length > 1) multi.push(`${hit[1]}: ${fs.join("·")}`);
+    const fs = [...new Set(inList.map((x) => x.fac))];
+    if (fs.length > 1) multi.push(`${hit[1]}: ${inList.map((x) => `${x.fac} ${x.cd}`).join(", ")}`);
     if (JST.fc && cd && !fs.length) notIn.push(hit[1] || r.name);
     return { fac: fs.length === 1 ? fs[0] : facSel, cd, maker: "JST", nm: hit ? hit[1] || r.name : r.name, req: r.qty, recv: r.tbd ? null : r.qty, jst: r.code };
   });
@@ -166,23 +172,23 @@ function addJstPaste() {
 // ---------------------------------------------------------------- 대조 · 화면
 function jstShipped() {   // 붙여넣은 리스트 → M코드별 {qty, tbd}
   const m = {}, map = jstCodes();
-  for (const r of JST.paste || []) { const hit = map[jstKey(r.code)]; const k = hit && hit[0] ? up(hit[0]) : "#" + r.code; const o = (m[k] = m[k] || { qty: 0, tbd: false, code: r.code, nm: hit ? hit[1] : r.name }); o.qty += r.qty; o.tbd = o.tbd || r.tbd; }
+  for (const r of JST.paste || []) { const hit = map[jstKey(r.code)], k = jstKey(r.code); const o = (m[k] = m[k] || { qty: 0, tbd: false, code: k, cd: hit ? hit[0] : "", nm: hit ? hit[1] : r.name }); o.qty += r.qty; o.tbd = o.tbd || r.tbd; }
   return m;
 }
 function jstRows() {
   if (!JST.fc) return null;
   const h = +$("jstH").value, mode = $("jstBoxMode").value, fc = jstForecast(JST.fc, h, mode), sh = JST.paste ? jstShipped() : null;
-  const rows = fc.filter((g) => g.need > 0 || (sh && sh[up(g.cd)]));
-  if (sh) for (const [k, s] of Object.entries(sh)) if (!rows.some((g) => up(g.cd) === k)) rows.push({ code: s.code, cd: k.startsWith("#") ? "" : k, nm: s.nm, facs: [], air: 0, shipQ: 0, need: 0, stock: null, bal: null, sug: 0, shortLabel: "", note: "주간 리스트에 없음" });
-  if (sh) rows.forEach((g) => { const s = sh[up(g.cd)] || (g.code && sh["#" + g.code]); g.jst = s ? s.qty : 0; g.jstTbd = s ? s.tbd : false; g.diff = g.jst - g.sug; });
+  const rows = fc.filter((g) => g.need > 0 || (sh && sh[g.code]));
+  if (sh) for (const [k, s] of Object.entries(sh)) if (!rows.some((g) => g.code === k)) rows.push({ code: s.code, cd: s.cd, nm: s.nm, facs: [], air: 0, shipQ: 0, need: 0, stock: null, bal: null, sug: 0, shortLabel: "", note: "주간 리스트에 없음" });
+  if (sh) rows.forEach((g) => { const s = sh[g.code]; g.jst = s ? s.qty : 0; g.jstTbd = s ? s.tbd : false; g.diff = g.jst - g.sug; });
   return { h, mode, rows, sh };
 }
 function jstBestH() {   // 붙여넣은 JST 리스트와 가장 가까운 범위
   if (!JST.fc || !JST.paste) return null;
   const sh = jstShipped(), mode = $("jstBoxMode").value; let best = null;
   for (let h = 0; h <= JST.fc.etds.length; h++) {
-    const fc = jstForecast(JST.fc, h, mode), keys = new Set([...fc.filter((g) => g.need > 0).map((g) => up(g.cd)), ...Object.keys(sh)]);
-    let err = 0; for (const k of keys) { const g = fc.find((x) => up(x.cd) === k); err += Math.abs(((sh[k] || {}).qty || 0) - (g ? g.sug : 0)); }
+    const fc = jstForecast(JST.fc, h, mode), keys = new Set([...fc.filter((g) => g.need > 0).map((g) => g.code), ...Object.keys(sh)]);
+    let err = 0; for (const k of keys) { const g = fc.find((x) => x.code === k); err += Math.abs(((sh[k] || {}).qty || 0) - (g ? g.sug : 0)); }
     if (!best || err < best.err) best = { h, err };
   }
   return best;
@@ -195,6 +201,7 @@ function renderJst() {
   const tot = (k) => rows.reduce((s, g) => s + (g[k] || 0), 0);
   const best = jstBestH();
   box.innerHTML = `<div class="hint">${esc(fc.file)} · 시트 ${esc(fc.sheets.join(", "))} · JST 품목 ${fc.items.length}줄 · 선박 ETD ${esc(fc.etds.join(", ") || "없음")}</div>`
+    + (fc.viaName.length ? `<div class="hint">코드표와 M코드가 달라 품명으로 찾은 줄 ${fc.viaName.length}개: ${esc(fc.viaName.join(", "))}</div>` : "")
     + (best && best.h !== R.h ? `<div class="hint warn">붙여넣은 JST 출하와 가장 비슷한 범위: <b>${best.h ? `AIR + ${best.h}주 (~${esc(fc.etds[best.h - 1])})` : "AIR만"}</b> <button class="sm" id="btnJstBest">그 범위로 보기</button></div>` : "")
     + `<table class="intbl"><tr><th>부족일정</th><th>CODE</th><th>ITEM CD</th><th>ITEM NM</th><th>Fac</th><th style="text-align:right">AIR</th><th style="text-align:right">선박</th><th style="text-align:right">STOCK</th><th style="text-align:right">BALANCE</th><th style="text-align:right">필요</th><th style="text-align:right">박스</th><th style="text-align:right">예상 출하</th>${sh ? `<th style="text-align:right">JST 출하</th><th style="text-align:right">차이</th>` : ""}<th>메모</th></tr>`
     + rows.map((g) => `<tr class="${sh && g.diff ? "chg" : ""}"><td>${esc(g.shortLabel)}</td><td>${esc(g.code || "")}</td><td>${esc(g.cd)}</td><td>${esc(g.nm || "")}</td><td>${esc((g.facs || []).join("·"))}</td><td style="text-align:right">${fmtNum(g.air)}</td><td style="text-align:right">${fmtNum(g.shipQ)}</td><td style="text-align:right">${g.stock == null ? "" : fmtNum(g.stock) || 0}</td><td style="text-align:right">${g.bal == null ? "-" : fmtNum(g.bal) || 0}</td><td style="text-align:right">${fmtNum(g.need)}</td><td style="text-align:right">${g.unit ? `${fmtNum(g.unit)}×${g.boxes}` : ""}</td><td style="text-align:right"><b>${fmtNum(g.sug)}</b></td>${sh ? `<td style="text-align:right">${fmtNum(g.jst)}${g.jstTbd ? " (미정)" : ""}</td><td style="text-align:right">${g.diff ? (g.diff > 0 ? "+" : "") + fmtNum(g.diff) : ""}</td>` : ""}<td class="hint">${esc(g.note || "")}</td></tr>`).join("")
