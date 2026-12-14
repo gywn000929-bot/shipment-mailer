@@ -78,6 +78,17 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
 };
+/* 한 일 기록 (gj/done.html 에서 봄): 메일이 아닌 일(발주 점검·입고 파일·주간 리스트)을 이 PC에만 남긴다.
+   같은 날 같은 일(key)을 다시 하면 마지막 것으로 바꾼다. 최근 800건만 보관. 키 이름을 바꾸지 않는다. */
+const LS_WORK = "work_log_v1";
+function workLog(kind, key, text) {
+  try {
+    const now = new Date(), day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    const a = store.get(LS_WORK, []).filter((r) => !(r.day === day && r.kind === kind && r.key === key));
+    a.push({ day, at: now.toISOString(), kind, key: String(key || ""), text: String(text || "") });
+    store.set(LS_WORK, a.slice(-800));
+  } catch (e) {}
+}
 const LS_PREFS = "mailmaker_prefs";
 function pref(group, name, value) {   // pref("sigOff","config_kim.xlsx") 읽기 / 세 번째 값을 주면 쓰기
   const p = store.get(LS_PREFS, {});

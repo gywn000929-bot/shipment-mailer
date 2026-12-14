@@ -1,0 +1,93 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>내가 한 일</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="gj.css?v=4"><script src="gj.js?v=5"></script>
+<style>.nums{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:10px 0}
+.num{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:#fff}.num b{display:block;font-size:26px;color:var(--txt)}.num span{font-size:13px;color:var(--mut)}
+.day{margin:14px 0 4px;font-weight:700}.it{display:flex;gap:8px;align-items:baseline;padding:4px 0;border-bottom:1px dashed var(--line)}.it .k{min-width:96px;font-size:13px;color:var(--mut)}.it .t{flex:1}
+.it.man .t{font-weight:600}</style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><link rel="stylesheet" href="../css/font.css?v=1"></head><body>
+<main>
+<section class="card"><h2>내가 한 일 <small id="rng"></small></h2>
+ <p class="lead">도구로 한 일(메일, 발주 점검, 입고 파일, 주간 리스트)은 <b>저절로</b> 쌓이고, 전화·ERP 발주·문제 해결처럼 도구 밖에서 한 일은 아래에 <b>직접 적어</b> 둡니다.</p>
+ <div class="row"><label><input type="radio" name="per" value="w" checked> 주</label><label><input type="radio" name="per" value="m"> 달</label><input type="date" id="base"><button class="sm" id="prev">◀ 이전</button><button class="sm" id="next">다음 ▶</button><button class="sm" id="now">오늘</button></div>
+ <div class="nums" id="nums"></div>
+ <div class="hint">🔒 기록은 <b>이 PC에만</b> 저장되고 어디에도 보내지 않습니다. 보고에 쓰고 싶을 때만 아래에서 복사하세요.</div>
+</section>
+<section class="card"><h2>직접 적기 <small>도구 밖에서 한 일</small></h2>
+ <div class="row"><label>날짜</label><input type="date" id="d"><label>종류</label><select id="tag"><option>발주</option><option>업체 연락·조율</option><option>문제 해결</option><option>사내 지원</option><option>기타</option></select></div>
+ <div class="row"><input type="text" id="t" placeholder="예: 연호 추가 발주 5건 ERP 등록 / 태양단자 납기 당겨 달라고 통화" style="flex:1"><button class="pri" id="add">적기</button></div>
+</section>
+<section class="card"><h2>보고용 글 <small>고친 뒤 복사</small></h2>
+ <textarea id="out" rows="12"></textarea>
+ <div class="row"><button class="pri" id="cp">📋 복사</button><button class="sm" id="re">다시 만들기</button><a class="btn" href="report.html">📊 주간 보고로</a></div>
+</section>
+<section class="card"><h2>날짜별 기록</h2><div id="list"></div></section>
+</main>
+<script>
+gjHeader("내가 한 일", "한 일을 모아 보고, 보고 글로 복사");
+const WK = "work_log_v1", AUTO_KO = { ordchk: "발주 점검", inbound: "입고 파일", list: "주간 리스트", manual: "직접 적음" };
+const dayOf = (iso) => ymdG(new Date(iso));
+$g("base").value = $g("d").value = ymdG(new Date());
+const per = () => document.querySelector('input[name="per"]:checked').value;
+function range() {
+  const b = new Date($g("base").value + "T00:00");
+  if (per() === "w") { const s = mondayG(b), e = addD(s, 6); return { s: ymdG(s), e: ymdG(e), label: `${weekText(s)} (${koMD(s)}~${koMD(addD(s, 4))})`, word: "이번 주" }; }
+  const s = new Date(b.getFullYear(), b.getMonth(), 1), e = new Date(b.getFullYear(), b.getMonth() + 1, 0);
+  return { s: ymdG(s), e: ymdG(e), label: `${b.getFullYear()}년 ${b.getMonth() + 1}월`, word: "이번 달" };
+}
+function gather() {
+  const r = range(), inR = (d) => d >= r.s && d <= r.e;
+  const W = lsG.get(WK, []).filter((x) => inR(x.day));
+  const M = gjHist().filter((x) => x.at && inR(dayOf(x.at)));
+  return { r, W, M };
+}
+function render() {
+  const { r, W, M } = gather();
+  $g("rng").textContent = r.label;
+  const mk = (k) => M.filter((x) => x.kind === k), auto = (k) => W.filter((x) => x.kind === k), man = W.filter((x) => x.kind === "manual");
+  const vends = (a) => [...new Set(a.map((x) => x.vendor || x.key).filter(Boolean))];
+  const cards = [
+    ["출하 요청 메일", mk("ship").length + mk("urgent").length + mk("airfri").length, "통"],
+    ["주문서 메일", mk("po").length, "통"],
+    ["발주 점검", auto("ordchk").length, "번"],
+    ["입고 파일", auto("inbound").length, "곳"],
+    ["주간 리스트", auto("list").length, "개"],
+    ["직접 적은 일", man.length, "건"],
+  ];
+  $g("nums").innerHTML = cards.map(([t, n, u]) => `<div class="num"><b>${n}<small style="font-size:14px"> ${u}</small></b><span>${t}</span></div>`).join("");
+  // 날짜별 목록
+  const items = [
+    ...M.map((x) => ({ day: dayOf(x.at), at: x.at, k: KIND_KO[x.kind] || "메일", t: `${x.vendor || ""} ${x.subject ? "· " + x.subject : ""}`.trim() })),
+    ...W.map((x) => ({ day: x.day, at: x.at, k: x.kind === "manual" ? x.tag || "직접 적음" : AUTO_KO[x.kind] || x.kind, t: x.text, man: x.kind === "manual", id: x.key })),
+  ].sort((a, b) => b.at.localeCompare(a.at));
+  const days = [...new Set(items.map((x) => x.day))];
+  $g("list").innerHTML = days.map((d) => `<div class="day">${koFull(new Date(d + "T00:00"))}</div>` + items.filter((x) => x.day === d).map((x) => `<div class="it ${x.man ? "man" : ""}"><span class="k">${escG(x.k)}</span><span class="t">${escG(x.t)}</span>${x.man ? `<a href="#" data-del="${escG(x.id)}">지우기</a>` : ""}</div>`).join("")).join("") || '<p class="muted">이 기간에는 아직 기록이 없습니다.</p>';
+  // 보고 글
+  const L = [`${r.word} 한 일 · ${r.label}`];
+  const ship = [...mk("ship"), ...mk("urgent"), ...mk("airfri")];
+  if (ship.length) L.push(`- 출하 요청 메일 ${ship.length}통 (${vends(ship).length}곳)`);
+  if (mk("po").length) L.push(`- 주문서 메일 ${mk("po").length}통`);
+  if (mk("ordchk").length) L.push(`- 발주 잔량 확인 메일 ${mk("ordchk").length}통`);
+  if (auto("ordchk").length) L.push(`- 발주 점검 ${auto("ordchk").length}번: ${auto("ordchk").map((x) => x.text.replace(/ 발주 점검/, "")).join(" / ")}`);
+  if (auto("inbound").length) L.push(`- 입고 파일 ${auto("inbound").length}곳: ${vends(auto("inbound")).join(", ")}`);
+  if (auto("list").length) L.push(`- 주간 리스트 ${auto("list").length}개`);
+  if (man.length) { L.push("", "그 밖에 한 일"); man.slice().sort((a, b) => a.day.localeCompare(b.day)).forEach((x) => L.push(`- ${x.day.slice(5).replace("-", "/")} [${x.tag}] ${x.text}`)); }
+  if (L.length === 1) L.push("- (기록 없음)");
+  $g("out").value = L.join("\n");
+}
+function shift(n) { const b = new Date($g("base").value + "T00:00"); if (per() === "w") b.setDate(b.getDate() + 7 * n); else b.setMonth(b.getMonth() + n, 1); $g("base").value = ymdG(b); render(); }
+$g("prev").onclick = () => shift(-1); $g("next").onclick = () => shift(1); $g("now").onclick = () => { $g("base").value = ymdG(new Date()); render(); };
+$g("base").addEventListener("input", render); document.querySelectorAll('input[name="per"]').forEach((x) => x.addEventListener("change", render));
+$g("add").onclick = () => {
+  const t = $g("t").value.trim(); if (!t) { gjToast("한 일을 적어 주세요"); return; }
+  const a = lsG.get(WK, []), day = $g("d").value || ymdG(new Date());
+  a.push({ day, at: new Date(day + "T" + new Date().toTimeString().slice(0, 8)).toISOString(), kind: "manual", key: "m" + Date.now(), tag: $g("tag").value, text: t });
+  lsG.set(WK, a.slice(-800)); $g("t").value = ""; render(); gjToast("적었습니다");
+};
+$g("t").addEventListener("keydown", (e) => { if (e.key === "Enter") $g("add").click(); });
+$g("list").addEventListener("click", (e) => { const id = e.target.dataset && e.target.dataset.del; if (!id) return; e.preventDefault(); if (!confirm("이 기록을 지울까요?")) return; lsG.set(WK, lsG.get(WK, []).filter((x) => x.key !== id)); render(); });
+$g("cp").onclick = () => gjCopy($g("out").value, "복사했습니다");
+$g("re").onclick = render;
+render();
+</script>
+</body></html>

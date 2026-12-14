@@ -1,6 +1,6 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><title>주간 보고</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="gj.css?v=4"><script src="gj.js?v=4"></script>
+<link rel="stylesheet" href="gj.css?v=4"><script src="gj.js?v=5"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><link rel="stylesheet" href="../css/font.css?v=1"></head><body>
 <main>
 <section class="card"><h2>주간 업무 보고 <small>이 PC의 기록으로 초안을 만듭니다</small></h2>
@@ -37,6 +37,11 @@ function build() {
   L.push("", "3. 주문서");
   L.push(`  - 주문서 메일 ${po.n}통${poNums.length ? ` (PO ${poNums.join(", ")})` : ""}`);
   if (oc.n) L.push(`  - 발주 잔량 일정 확인 메일 ${oc.n}통${names ? ` : ${oc.v.join(", ")}` : ""}`);
+  const WL = lsG.get("work_log_v1", []).filter((x) => x.day >= wk && x.day <= ymdG(addD(mon, 6)));
+  const oc2 = WL.filter((x) => x.kind === "ordchk"), ib = WL.filter((x) => x.kind === "inbound"), mn = WL.filter((x) => x.kind === "manual");
+  if (oc2.length) L.push(`  - 발주 점검 ${oc2.length}번${names ? ` : ${oc2.map((x) => x.key).join(", ")}` : ""}`);
+  if (ib.length) L.push(`  - 입고 파일 ${ib.length}곳${names ? ` : ${ib.map((x) => x.key).join(", ")}` : ""}`);
+  if (mn.length) { L.push("", "그 밖에 한 일"); mn.forEach((x) => L.push(`  - [${x.tag}] ${x.text}`)); }
   if (N.length) { L.push("", "4. 업체 변경·특이사항"); N.forEach((n) => L.push(`  - ${n.v ? n.v + ": " : ""}${n.t.replace(/\n/g, " ")}`)); }
   L.push("", "감사합니다.");
   $g("out").value = L.join("\n");

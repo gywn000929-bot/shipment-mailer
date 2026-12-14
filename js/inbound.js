@@ -135,7 +135,7 @@ function bindInbound() {
     if (act === "fill") { it.rows.forEach((r) => { if (r.recv == null) r.recv = r.req; }); renderInbound(); }
     else if (act === "toggle") { it.open = !it.open; renderInbound(); }
     else if (act === "del") { INB.items = INB.items.filter((x) => x !== it); renderInbound(); }
-    else if (act === "dl") { const p = itemProblems(it); if (p.length && !confirm(`${it.vendor || it.file}: ${p.join(", ")}\n그래도 받을까요?`)) return; download(new Blob([inboundBytes(it)]), inboundName(it)); }
+    else if (act === "dl") { const p = itemProblems(it); if (p.length && !confirm(`${it.vendor || it.file}: ${p.join(", ")}\n그래도 받을까요?`)) return; download(new Blob([inboundBytes(it)]), inboundName(it)); if (typeof workLog === "function") workLog("inbound", it.vendor || it.file, `${it.vendor || it.file} 입고 파일 (${it.rows.length}줄)`); }
   });
   $("btnInFillAll").onclick = () => { INB.items.forEach((it) => it.rows.forEach((r) => { if (r.recv == null) r.recv = r.req; })); renderInbound(); toast("입고수량이 빈 줄을 모두 요청 수량으로 채웠습니다. 실제와 다른 줄은 고쳐 주세요."); };
   $("btnInClear").onclick = () => { INB.items = []; $("inFiles").value = ""; $("inName").textContent = "아직 없음"; $("dropIn").classList.remove("has"); renderInbound(); };
@@ -146,6 +146,7 @@ function bindInbound() {
     for (const it of INB.items) { let n = inboundName(it), k = 2; while (used.has(n)) n = inboundName(it).replace(/\.xlsx$/, ` (${k++}).xlsx`); used.add(n); zip.file(n, inboundBytes(it)); }
     const d = parseISO($("inDate").value || fmtDate(new Date()));
     download(await zip.generateAsync({ type: "blob" }), `입고파일_${pad2(d.getMonth() + 1)}${pad2(d.getDate())}.zip`);
+    if (typeof workLog === "function") INB.items.forEach((it) => workLog("inbound", it.vendor || it.file, `${it.vendor || it.file} 입고 파일 (${it.rows.length}줄)`));
   };
   if (typeof bindJst === "function") bindJst();
   renderInbound();
