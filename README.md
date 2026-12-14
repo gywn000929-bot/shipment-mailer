@@ -212,6 +212,7 @@ python make_drafts.py --ship sample/ship_sample.xlsx --air sample/air_sample.xls
 - 표가 바뀌면: `python make_vendor_table.py 거래처표.xlsx` → `js/vendor_table.js` 를 올린다.
 
 ### 입고 파일 만들기 (`inbound.html`, `js/inbound.js`)
+- **JST 출하 리스트 붙여넣기** (`js/inbound_jst.js`, 코드표 `js/jst_codes.js`): JST 메일의 「출하_디이텍」 표(CODE | JST NAME | 客先 | 날짜 수량)를 복사해 붙여넣으면 JST 8자리 CODE → ITEM CD(M코드)·ITEM NM으로 바꿔 업체 JST(업체코드 2490) 입고 파일로 넣는다. 공장은 고르는 칸(기본 F2). `84000미정`처럼 확정 아닌 수량은 요청 수량에만 넣고 입고수량은 비움. 합계 줄은 건너뜀. 새 코드표 엑셀(ITEM CD·CODE·ITEM NM 열)을 넣으면 이 PC(`inb_jst_codes_v1`)가 기억. 12/15 디이텍 리스트로 확인: 11줄 모두 매칭, 확정 합계 870,000.
 업체가 입고수량을 적어 회신한 엑셀(또는 주간 리스트)을 전산에 올리는 엑셀(`1118 태양기전.xlsx` 모양)로 바꾼다. 실제 한 쌍(보낸 파일 → 올린 파일)으로 대조했다(37줄 × 7열 일치).
 - 첫 ETD 열 요청 수량이 있는 줄만, 원래 순서대로
 - Fac → 수주처 코드(설정 `공장코드`: F1=1010, F2=1060, F5=1150)

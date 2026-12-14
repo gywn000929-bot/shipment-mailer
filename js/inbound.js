@@ -65,7 +65,7 @@ async function addInboundFiles(files) {
 // ---------------------------------------------------------------- 전산 올리는 엑셀
 function inboundBytes(it) { return inboundXlsx(it.etd, it.code, it.rows); }
 function inboundName(it) { const d = $("inDate").value ? parseISO($("inDate").value) : new Date(); return safeName(`${pad2(d.getMonth() + 1)}${pad2(d.getDate())} ${it.vendor || "업체미정"}.xlsx`); }
-const itemProblems = (it) => [!it.vendor && "업체를 골라 주세요", !it.code && "업체코드가 없습니다", it.rows.some((r) => !facCodes()[r.fac]) && "공장 코드를 모르는 줄이 있습니다", it.rows.every((r) => r.recv == null) && "입고수량이 모두 비어 있습니다"].filter(Boolean);
+const itemProblems = (it) => [!it.vendor && "업체를 골라 주세요", it.rows.some((r) => !r.cd) && "ITEM CD가 빈 줄이 있습니다", !it.code && "업체코드가 없습니다", it.rows.some((r) => !facCodes()[r.fac]) && "공장 코드를 모르는 줄이 있습니다", it.rows.every((r) => r.recv == null) && "입고수량이 모두 비어 있습니다"].filter(Boolean);
 
 // ---------------------------------------------------------------- 회신 추적에 반영
 // 계장님 화면 「💬 회신 추적」(gj/replies.html)과 같은 사이트·같은 PC 저장소를 쓴다.
@@ -113,7 +113,7 @@ function renderInbound() {
     d.innerHTML = `<div class="mh"><select data-act="vendor">${opts(it.vendor)}</select><label class="hint">업체코드 <input type="text" data-act="code" value="${esc(it.code)}" style="width:70px"></label>
        <span class="subj">${esc(it.file)} · ${esc(it.etd)} · ${it.rows.length}줄${diff ? ` · <b class="warn">요청과 다른 줄 ${diff}</b>` : ""}${empty ? ` · 빈칸 ${empty}` : ""}</span>
        <button class="sm" data-act="fill" title="입고수량이 빈 줄을 요청 수량으로 채웁니다">빈칸을 요청 수량대로</button><button class="sm" data-act="toggle">${it.open ? "접기" : "수량 보기·고치기"}</button><button class="sm pri" data-act="dl">📥 받기</button><button class="sm" data-act="del" title="목록에서 빼기">✕</button></div>
-       ${prob.length ? `<div class="meta"><span class="warn">⚠ ${esc(prob.join(" · "))}</span></div>` : ""}
+       ${prob.length ? `<div class="meta"><span class="warn">⚠ ${esc(prob.join(" · "))}</span></div>` : ""}${(it.note || []).map((n) => `<div class="meta"><span class="warn">⚠ ${esc(n)}</span></div>`).join("")}
        ${it.open ? `<table class="intbl"><tr><th>Fac</th><th>ITEM CD</th><th>MAKER</th><th>ITEM NM</th><th style="text-align:right">요청</th><th>입고수량</th></tr>${it.rows.map((r, i) => `<tr class="${r.recv != null && r.recv !== r.req ? "chg" : ""}"><td>${esc(r.fac)}</td><td>${esc(r.cd)}</td><td>${esc(r.maker)}</td><td>${esc(r.nm)}</td><td style="text-align:right">${fmtNum(r.req)}</td><td><input type="text" data-row="${i}" value="${r.recv == null ? "" : r.recv}" style="width:110px;text-align:right"></td></tr>`).join("")}</table>` : ""}`;
     box.appendChild(d);
   }
@@ -147,6 +147,7 @@ function bindInbound() {
     const d = parseISO($("inDate").value || fmtDate(new Date()));
     download(await zip.generateAsync({ type: "blob" }), `입고파일_${pad2(d.getMonth() + 1)}${pad2(d.getDate())}.zip`);
   };
+  if (typeof bindJst === "function") bindJst();
   renderInbound();
 }
 async function initInbound() {
