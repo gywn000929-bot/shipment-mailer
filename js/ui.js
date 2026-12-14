@@ -275,7 +275,7 @@ function syncMine() {   // "내 업체만" 칸: 설정에 내 업체 목록이 �
 function onConfigLoaded() {
   syncMine();
   syncPrefsUi(); renderHist();
-  if (!pref("check", CONFIG_NAME) && !pref("fcSeen", CONFIG_NAME)) $("firstCard").style.display = "";
+  // 처음 확인 상자는 자동으로 띄우지 않는다(2026-12-14). ☰ 더보기 → 도움말 → 🔰 처음 확인에서 연다
 }
 
 // ---------------------------------------------------------------- UI 연결
