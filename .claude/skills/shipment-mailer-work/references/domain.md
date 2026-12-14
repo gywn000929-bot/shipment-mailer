@@ -4,11 +4,11 @@
 
 | 누구 | 링크 | 설정 파일 | 메뉴 |
 |---|---|---|---|
-| 김민지 계장님 | 기본 링크 `index.html` (`?who=kim`이면 계장님 설정 자동 선택) | `config_kim.xlsx` | 메일 작성기, 주간 리스트, 입고 파일, 발주 점검, 출고 점검 |
+| 김민지 계장님 | 기본 링크 `index.html` (`?who=kim`이면 계장님 설정 자동 선택) | `config_kim.xlsx` | 전체 메뉴 (2026-12-14부터 기본) |
 | 남효주 (사용자) | `me.html` 또는 `?me=1` (localStorage `mailmaker_me`) | `config.xlsx` | 전체 메뉴 |
 
-- 사용자 전용 메뉴 항목은 `data-me` 속성을 붙인다. 기본 링크에서는 CSS
-  `html:not(.me) .menuBox [data-me]{display:none}`로 숨겨진다.
+- 2026-12-14 요청으로 ☰ 더보기 전체 메뉴(`data-me` 항목 포함)를 기본 링크에서도 모두에게 보인다.
+  `?me=0`으로 연 PC만 짧은 메뉴(`html:not(.me) .menuBox [data-me]{display:none}`)로 돌아간다.
 - `gj/`는 계장님 전용 화면 모음(오늘 할 일, 회신 추적, 주간 보고, 부재 인수인계 등)이다.
 
 ## 업무 용어
