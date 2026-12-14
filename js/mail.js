@@ -66,7 +66,7 @@ function templateHtml(tpl, vars = {}, blocks = "") {
 const SHIP_TPL_DEFAULT = "{인사}\n{안내}\n\n{선박}\n\n{에어}\n\n감사합니다.";
 const FRI_TPL_DEFAULT = "{인사}\n하기 내용으로 금주 금요일 에어 리스트 송부 드립니다.\n\n{에어}\n\n감사합니다.";
 // 표 위 제목 줄·첨부 안내 문구 (설정에서 고침). {입고일} 자리에 굵은 날짜가 들어간다. 비워 두면 그 줄을 넣지 않는다.
-const BLOCK_LINE_DEFAULT = { 선박제목줄: "선박리스트 (노란색 수량, {입고일} 입고 요망)", 선박첨부안내: "첨부 선박 리스트는 자재 입고 전 입고수량 기재하여 회신 부탁드립니다.", 에어제목줄: "에어리스트 (노란색 수량, {입고일} 입고 요망)" };
+const BLOCK_LINE_DEFAULT = { 안내문구: "{첨부하기} 내용으로 금주 {리스트} 송부 드립니다.", 선박제목줄: "선박리스트 (노란색 수량, {입고일} 입고 요망)", 선박첨부안내: "첨부 선박 리스트는 자재 입고 전 입고수량 기재하여 회신 부탁드립니다.", 에어제목줄: "에어리스트 (노란색 수량, {입고일} 입고 요망)" };
 function blockLine(settings, key, date) {
   const t = settings[key] != null ? String(settings[key]) : BLOCK_LINE_DEFAULT[key];
   if (!clean(t)) return "";
@@ -77,7 +77,9 @@ function buildShipBody(v, air, ship, etdSel, airDate, shipDate, settings, attach
   const hasShip = ship.length > 0, hasAir = air.length > 0;
   // 호칭(과장님·계장님 등)은 메일에 넣지 않음 (사용자 요청). 업체 시트의 '호칭' 칸은 무시
   const greet = (clean(settings["출하요청인사"]) || "안녕하세요.") + " " + (settings["발신자소개"] || "대아홀딩스 남효주 입니다.");
-  const guide = hasShip ? (attached ? "첨부" : "하기") + " 내용으로 금주 선박 리스트 송부 드립니다." : `하기 내용으로 금주 ${friday ? "금요일 " : ""}에어 리스트 송부 드립니다.`;
+  // {안내} 줄: 설정 "안내문구"(메일 문구 고치기 화면에서 고침). {첨부하기}=첨부/하기, {리스트}=선박 리스트/에어 리스트 자동
+  const guide = String(settings["안내문구"] != null ? settings["안내문구"] : BLOCK_LINE_DEFAULT["안내문구"])
+    .replace(/\{첨부하기\}/g, hasShip && attached ? "첨부" : "하기").replace(/\{리스트\}/g, hasShip ? "선박 리스트" : `${friday ? "금요일 " : ""}에어 리스트`);
   let shipBlk = "", airBlk = "";
   if (hasShip) {
     shipBlk = blockLine(settings, "선박제목줄", shipDate) + (attached ? blockLine(settings, "선박첨부안내")
