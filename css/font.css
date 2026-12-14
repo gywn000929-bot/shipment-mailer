@@ -1,0 +1,11 @@
+/* 모든 화면 공통 글꼴: Pretendard (한글·영문 모두 같은 글꼴로, 선명하게)
+   각 화면의 <style>에 있던 글꼴 목록보다 우선한다. 메일 본문 미리보기(메일 글꼴 설정)는 따로 정한 글꼴을 그대로 쓴다. */
+:root{
+  --font:'Pretendard Variable',Pretendard,-apple-system,BlinkMacSystemFont,system-ui,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif !important;
+  --txt:#111827 !important;   /* 본문 글자 조금 더 진하게 */
+  --mut:#4b5563 !important;   /* 회색 안내 글자도 흐리지 않게 */
+}
+html{-webkit-text-size-adjust:100%}
+body{font-family:var(--font) !important;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;letter-spacing:0 !important;line-height:1.5}
+button,input,select,textarea{font-family:inherit !important}
+.hint{font-size:13px !important}   /* 작은 회색 안내 글자 조금 크게 */
