@@ -103,6 +103,23 @@ class T(unittest.TestCase):
         self.assertTrue(src.drafts[0]["text"].startswith("Dear"))
         self.assertTrue(src.drafts[1]["text"].startswith("안녕하세요"))
 
+    def test_ship_reply_draft(self):
+        # 아침에 만든 "Received. Thanks." 초안이 있으면 그 초안에 선적 가능일을 채우고, 없으면 새 회신 초안
+        src = ir.FakeSource(self.fix)
+        r = ir.run(src, self.rules, days=1, make_drafts=True, now=self.now, log=lambda *a: None)
+        po = [m for m in r["mails"] if m["type"] == "new_po"][0]
+        self.assertTrue(po.get("key"))                                          # 태국 PO는 메일 키를 넘김
+        self.assertNotIn("key", [m for m in r["mails"] if m["type"] == "invoice"][0])
+        n = len(src.drafts)
+        text = "Received. Thanks.\nIt can be shipped by air ETD 18-Dec."
+        out = ir.ship_reply_draft(po["key"], po["subject"], text, self.rules, source=src, log=lambda *a: None)
+        self.assertTrue(out["updated"]); self.assertEqual(len(src.drafts), n)
+        self.assertEqual([d for d in src.drafts if d.get("reply_to") == po["key"]][0]["text"], text)
+        out2 = ir.ship_reply_draft("other-mail", "RE: X", text, self.rules, source=src, log=lambda *a: None)
+        self.assertFalse(out2["updated"]); self.assertEqual(len(src.drafts), n + 1)
+        with self.assertRaises(RuntimeError):
+            ir.ship_reply_draft("", "x", text, self.rules, source=src, log=lambda *a: None)
+
     def test_workdays(self):
         self.assertEqual(ir.workdays_between(dt.date(2026, 12, 11), dt.date(2026, 12, 14)), 1)   # 금→월
         self.assertEqual(ir.prev_workday(dt.date(2026, 12, 14)), dt.date(2026, 12, 11))

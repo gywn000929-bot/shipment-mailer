@@ -8,6 +8,14 @@
 
 ---
 
+## 2026-12-15 · 태국 PO·REQUEST 선적 가능일 회신 초안 (PR #127)
+- `ship-reply.html` + `js/ship-reply.js` 신규: 태국 주문서(Order No/Item cd/Qty/Delivery date)·REQUEST AIR/SEA(NEED ETD, `600>>2,100`, ETD 칸)·붙여넣기 표를 읽어 품목별 선적 가능 ETD 계산. 주간 리스트(STOCK·BALANCE 1·ETD 칸)가 있으면 재고 있음 → 바로, 입고 대기 → 준비 7일, BALANCE 1 부족 → 추가 발주 21일(Maker별·직접 준비일 가능). 재고 일부면 나눠서.
+- 에어는 air-confirm 규칙(화요일 = 월요일 리스트, 금요일 = 수요일 REMAIN까지 준비). 선박은 주간 리스트 ETD 날짜(또는 직접), 마감 ETD 3일 전. PO는 선박으로 Delivery date(도착일, 운송 10일) 안이면 선박·아니면 에어, REQUEST는 NEED ETD(ETD 그대로)와 비교. 늦는 줄 빨강.
+- 회신: "Received. Thanks." + 한 날짜면 "It can be shipped by air ETD 18-Dec.", 여러 날짜면 ETD별 품목 묶음. .eml(X-Unsent)·복사·품목별 엑셀.
+- 아침 메일 정리 연결: today.json의 NEW PO·REQUEST 메일에 메일 키, today.html에 "✈ 선적 가능일 회신" 링크, `/api/inbox/shipreply` → 아침에 만든 "Received. Thanks." 초안이 있으면 그 초안을 바꾸고(중복 초안 없음), 없으면 전체 회신 초안. 발송 없음.
+- 주차 데이터(PR #124의 js/week.js)가 있으면 이번 주 주간 리스트·태국 요청 파일 넣기 단추. WK_PAGES는 건드리지 않음.
+- index.html 사용자 메뉴(data-me)에 링크, guide.html #shipreply. 테스트: `tests/ship_reply_e2e.js`, `tests/test_inbox_router.py`(초안 채우기).
+
 ## 2026-12-15 · 아침 메일 정리 + 답 안 온 요청 추적 (PR #125)
 - `inbox_router.py` 신규: 클래식 Outlook(COM)에서 받은 메일을 `inbox_rules.json` 규칙으로 분류(KET 출하내역·거래명세서·태국 NEW PO·인보이스·필증·REQUEST·포워더·RoHS·업체 회신·사내·기타), 첨부를 `문서\메일첨부\날짜\종류\MMDD_업체_이름`으로 저장, today.json·오늘할일.html 생성. 같은 날 다시 돌리면 아침 범위 유지, 첨부·초안 중복 없음.
 - 정형 회신 초안(--drafts): NEW PO "Received. Thanks." 전체 회신(이미 답한 건 제외), 매일 오는 업체 거래명세서 미수령 시 요청(15시 전엔 전일, 뒤엔 금일). 발송·이동·삭제·읽음 변경 없음.

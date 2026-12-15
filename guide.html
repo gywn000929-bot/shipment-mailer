@@ -341,6 +341,19 @@ code{background:#EEF3FA;color:var(--navy);border-radius:4px;padding:1px 7px;font
  결과가 이상하면 <b>python inbox_router.py --days 3 --dry-run</b>으로 저장 없이 분류 결과 CSV만 뽑아 확인할 수 있습니다.</p>
 </section>
 
+<section id="shipreply"><h2>✈ 태국 PO·REQUEST 선적 가능일 회신</h2>
+ <p class="lead">태국 NEW PO·REQUEST 메일에 "Received. Thanks. It can be shipped by air ETD 18-Dec." 같은 회신을 품목별 날짜까지 채워 초안으로 만듭니다. <a href="ship-reply.html">ship-reply.html</a></p>
+ <ol class="steps">
+  <li>태국 주문서 엑셀(Order No·Item cd·Qty·Delivery date)이나 REQUEST AIR/SEA 파일을 넣습니다. 표를 복사해 붙여넣어도 됩니다.
+   아침 메일 정리를 했다면 <span class="btn">📧 아침 메일 정리에서 태국 메일 고르기</span> 또는 오늘 메일 정리 화면의 "✈ 선적 가능일 회신" 링크로 첨부가 바로 들어갑니다.</li>
+  <li>이번 주 <b>주간 리스트</b>(선박 및 에어리스트 엑셀)를 넣으면 STOCK이 있는 품목은 다음 에어/선박으로, 없으면 준비 기간(기본 7일, Maker별로 바꿀 수 있음) 뒤로 계산합니다. BALANCE 1도 모자라면 추가 발주 기간(기본 21일)으로 봅니다. 선박 ETD는 주간 리스트의 ETD 칸 날짜를 씁니다.</li>
+  <li>에어는 air-confirm과 같은 규칙: <b>화요일 에어</b>는 월요일 리스트까지, <b>금요일 에어</b>는 수요일 REMAIN까지 준비된 품목. 에어 요청은 에어, 선박 요청은 선박, PO는 선박으로 납기 안에 닿으면 선박·아니면 에어(바꿀 수 있음).</li>
+  <li>빨간 줄(납기보다 늦음·날짜 없음)은 방법을 바꾸거나 준비일을 직접 넣습니다. 재고가 일부만 있으면 나눠서 회신합니다.</li>
+  <li><span class="btn ok">📨 Outlook 회신 초안에 넣기</span>: 아침에 만든 "Received. Thanks." 초안이 있으면 그 초안을 이 글로 바꾸고(초안이 두 통 생기지 않음), 없으면 원 메일 전체 회신 초안을 만듭니다. 메일 작성기 프로그램이 없으면 <span class="btn ok">📧 .eml 초안 받기</span>.</li>
+ </ol>
+ <p class="lead">메일은 보내지 않습니다. 날짜는 계산 기준에 따른 예상이니 보내기 전에 꼭 확인하세요.</p>
+</section>
+
 <section id="ketcheck"><h2>🔍 KET 출하내역 ↔ 입고 대조</h2>
  <p class="lead">KET 출하내역 메일 첨부와 전산 입고 엑셀을 같이 넣어 입고가 안 맞는 품번을 찾습니다. <a href="ket-check.html">ket-check.html</a></p>
  <ol class="steps">

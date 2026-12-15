@@ -293,6 +293,14 @@ class H(BaseHTTPRequestHandler):
                 self._json({"ok": all(r["ok"] for r in res), "results": res})
             except Exception as e:
                 self._json({"ok": False, "error": str(e)})
+        elif u.path == "/api/inbox/shipreply":
+            # 선적 가능일 회신 초안 (ship-reply.html). 임시 보관함 초안만, 발송 없음
+            try:
+                import inbox_router as ir
+                r = ir.ship_reply_draft(fields.get("key", ""), fields.get("subject", ""), fields.get("text", ""), log=log)
+                self._json({"ok": True, **r})
+            except Exception as e:
+                self._json({"ok": False, "error": str(e)})
         elif u.path == "/api/inbox/open":
             p = _inbox_path(fields.get("id", "")) if fields.get("id") else _inbox_path(".")
             try:
