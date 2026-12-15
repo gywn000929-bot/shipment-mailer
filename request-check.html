@@ -1,0 +1,50 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>태국 Request · Forecast 검증</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<script src="js/xlsfix.js?v=1"></script>
+<link rel="stylesheet" href="css/base.css?v=3">
+<script src="js/core.js?v=16" defer></script>
+<script src="js/week.js?v=1" defer></script>
+<script src="js/request-check.js?v=1" defer></script>
+<script src="js/inbox-pick.js?v=1" defer></script>
+<link rel="stylesheet" href="css/plain.css?v=5">
+<style>.pill{display:inline-block;border:1px solid #c3d0de;border-radius:999px;padding:2px 10px;margin:2px 0;font-size:12px;background:#f6f8fb}
+#rcOpts input{width:70px}#rcOpts input[type=date]{width:auto}#rcTo,#rcCc{width:320px}
+#rcMail{background:#fff;border:1px solid #c3d0de;border-radius:8px;padding:10px;max-height:420px;overflow:auto;font-family:Arial,sans-serif;font-size:13px}
+#rcMail table{border-collapse:collapse}#rcMail th,#rcMail td{border:1px solid #999;padding:2px 4px}</style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><link rel="stylesheet" href="css/font.css?v=1"></head><body>
+<header><h1>📨 태국 Request · Forecast 검증</h1><span class="hint">태국 선박 요청 파일과 FORECAST를 같이 넣으면 요청 누락·과소·과다, FC 미등록, 중복 행을 바로 찾아 줍니다</span><span class="sp"></span>
+<a class="btn" href="guide.html#requestcheck" target="_blank" rel="noopener">📖 사용 안내</a><a class="btn" data-nav href="today.html">🌅 오늘 메일 정리</a><a class="btn" data-nav href="index.html">📮 메일 작성기</a></header>
+<main>
+<div class="full"><div class="steps"><span>1. Request·FORECAST 파일 넣기</span><span>2. 요약 확인</span><span>3. 항목별 표 확인</span><span>4. 엑셀·질의 메일 받기</span></div></div>
+<section class="card full"><h2><span class="step">1</span> 파일 넣기</h2>
+ <div class="drop" id="rcDrop"><b>Request SEA 파일(F1·F2) + FORECAST DAE-A HOLDINGS 파일(F1·F2)</b> 한꺼번에 넣어도 됩니다<small id="rcNames">아직 없음</small></div>
+ <input type="file" id="rcFiles" accept=".xlsx,.xls" multiple hidden>
+ <div id="ibBar" class="row" style="margin-top:6px;display:block" data-types="th_request" data-slots='{"req":"rcFiles"}'></div>
+ <div id="rcKinds" style="margin-top:6px"></div>
+ <div class="row" id="rcOpts" style="margin-top:8px;flex-wrap:wrap;gap:10px">
+  <label>기준일 <input type="date" id="rcBase"></label>
+  <label>가까운 선박 <input type="number" id="rcNear" value="3" min="1" max="8">척</label>
+  <label>운송일 <input type="number" id="rcTransit" value="10" min="0">일</label>
+  <label>누락 최소 <input type="number" id="rcMinMiss" value="1000" min="0">개</label>
+  <label>과소 기준 순부족 <input type="number" id="rcMinUnder" value="5000" min="0">개 · 요청 <input type="number" id="rcRatio" value="50" min="1" max="100">% 미만</label>
+  <button class="sm" id="btnRcClear" type="button">넣은 파일 비우기</button>
+ </div>
+ <div class="hint">필요량은 기준일부터 <b>가까운 선박 중 마지막 ETD + 운송일</b>(태국 도착)까지 쓸 양입니다. 12/10 기준이면 ETD 11·18·25 DEC → 1/4 도착. 넣은 파일은 내 PC 밖으로 나가지 않습니다.</div>
+</section>
+<section class="card full"><h2><span class="step">2</span> 요약</h2><div id="rcSum" class="box"></div></section>
+<section class="card full"><h2><span class="step">3</span> 항목별 표</h2>
+ <div id="rcTabs" class="row" style="flex-wrap:wrap"></div>
+ <div class="gwrap"><div id="rcOut"></div></div>
+ <div class="btns"><button class="ok" id="btnRcXlsx" type="button">📥 검증 결과 엑셀 받기</button></div>
+</section>
+<section class="card full"><h2><span class="step">4</span> Ms. Nit 앞 질의 메일 (초안)</h2>
+ <div class="row"><label>받는 사람</label><input type="text" id="rcTo" placeholder="태국 구매 담당 메일 주소 (한 번 적으면 이 PC에 기억)"></div>
+ <div class="row"><label>참조</label><input type="text" id="rcCc" placeholder="쉼표로 여러 명"></div>
+ <div id="rcMail"></div>
+ <div class="btns"><button class="pri" id="btnRcEml" type="button">✉ 메일 초안(.eml) 받기 — 결과 엑셀 첨부</button><button class="sm" id="btnRcCopy" type="button">📋 본문 복사 (표 포함)</button></div>
+ <div class="hint">메일은 보내지 않습니다. 받은 .eml을 더블클릭하면 Outlook 새 메일 창이 열리니 내용을 보고 직접 보내세요. 표는 항목마다 위에서 10건까지만 넣고, 전체는 첨부 엑셀에 있습니다.</div>
+</section>
+</main><div class="toast" id="toast"></div>
+<script>window.addEventListener("DOMContentLoaded", () => { document.querySelectorAll("a[data-nav]").forEach((a) => { a.href += location.search; }); initRequestCheck(); });</script>
+</body></html>

@@ -8,7 +8,7 @@
     {"key": "new_po",    "label": "태국 NEW PO",    "subject": ["NEW PO", "Revise PO"], "page": "check.html"},
     {"key": "invoice",   "label": "인보이스",       "subject": ["Report Invoice", "INVOICE"], "page": "invoice.html", "slot": "inv"},
     {"key": "customs",   "label": "필증·면장",      "subject": ["필증", "면장", "수입신고", "수출신고"], "sender": ["customs"]},
-    {"key": "th_request","label": "태국 REQUEST",   "subject": ["REQUEST AIR", "REQUEST SEA", "Purchase Request", "FORECAST", "VSE LIST", "Short information"]},
+    {"key": "th_request","label": "태국 REQUEST",   "subject": ["REQUEST AIR", "REQUEST SEA", "Purchase Request", "FORECAST", "VSE LIST", "Short information"], "page": "request-check.html", "slot": "req"},
     {"key": "forwarder", "label": "포워더 서류",    "subject": ["HAWB", "HBL", "MBL", "선적서류", "BOOKING", "항공 스케줄", "선박 스케줄", "[무브맥스]"], "sender": ["movemax.co.kr", "hs-global.co.kr"]},
     {"key": "rohs",      "label": "RoHS·성적서",    "subject": ["RoHS", "PFAS", "Phthalate", "성적서", "Test Report", "MSDS", "REACH", "화학물질"]},
     {"key": "vendor_reply","label": "업체 회신",    "subject": ["출하 요청", "출하요청", "긴급 자재", "발주", "미입고", "출하 LIST", "출하LIST"], "subject_re": ["[가-힣A-Za-z]+-\\d{5}"], "external": true},

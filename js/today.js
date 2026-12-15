@@ -5,7 +5,7 @@
 "use strict";
 const TD = { data: null, filter: "", busy: false };
 const TD_DRAFT_KEY = "today_make_drafts";
-const TD_PAGE_LABEL = { "ket-check.html": "🔍 KET 출하↔입고 대조", "invoice.html": "🧾 인보이스 대조", "check.html": "📝 수주 등록 확인" };
+const TD_PAGE_LABEL = { "ket-check.html": "🔍 KET 출하↔입고 대조", "invoice.html": "🧾 인보이스 대조", "check.html": "📝 수주 등록 확인", "request-check.html": "📨 태국 Request 검증" };
 
 function tdStatus(msg, warn) { const s = $("tdStatus"); s.textContent = msg; s.className = warn ? "warn" : "mut"; }
 async function tdLoad() {
