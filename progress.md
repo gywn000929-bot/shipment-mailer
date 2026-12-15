@@ -8,6 +8,13 @@
 
 ---
 
+## 2026-12-15 · 태국 Request · Forecast 검증 (PR #126)
+- `request-check.html` + `js/request-check.js` 신규: 태국 Request SEA(F1·F2)와 FORECAST DAE-A HOLDINGS(F1·F2)를 넣으면 요청누락·요청과소·과다요청·FC미등록·SUMMARY 중복 행·팩 단위·재고기준차이(PRICE 재고 > FC 재고)·SUMMARY #REF! 칸 수를 찾고, 결과 엑셀과 Ms. Nit 앞 영문 질의 메일 초안(.eml, 결과 엑셀 첨부)을 만듦.
+- 규칙은 12/10 수작업 `태국_FC_Request_검증.xlsx`와 같음: 필요량 = 기준일~(가까운 선박 3척 마지막 ETD+10일) 월 FC 날짜 비율, 순부족 = 필요량 − Stock+Over Out, 각 ETD 시트 마지막 차수 = 현재 요청. 12/4 메일 첨부 + 12/1 FORECAST로 누락 92·과소 112·과다 10·FC미등록 22·중복 15·팩 2, F1 94%·F2 45% 모두 일치.
+- FORECAST F2 파일은 월 머리글 연도가 둘째 칸부터 틀려 있어(2026-01, 2025-02…) 첫 달부터 칸 순서로 셈.
+- 연결: 아침 메일 정리 "태국 REQUEST" 종류 → 이 화면에 넣기(inbox_rules.json page/slot, today.js 라벨), "📧 메일에서 받은 파일 넣기" 버튼, 주차 데이터(js/week.js, PR #124)가 있으면 "태국 요청 파일" 역할로 저장·불러오기. index.html 사용자 메뉴(data-me)에 링크, guide.html #requestcheck.
+- 테스트: `tests/request_check_e2e.js` (회사 파일은 저장소에 넣지 않음, 폴더를 인자로).
+
 ## 2026-12-15 · 아침 메일 정리 + 답 안 온 요청 추적 (PR #125)
 - `inbox_router.py` 신규: 클래식 Outlook(COM)에서 받은 메일을 `inbox_rules.json` 규칙으로 분류(KET 출하내역·거래명세서·태국 NEW PO·인보이스·필증·REQUEST·포워더·RoHS·업체 회신·사내·기타), 첨부를 `문서\메일첨부\날짜\종류\MMDD_업체_이름`으로 저장, today.json·오늘할일.html 생성. 같은 날 다시 돌리면 아침 범위 유지, 첨부·초안 중복 없음.
 - 정형 회신 초안(--drafts): NEW PO "Received. Thanks." 전체 회신(이미 답한 건 제외), 매일 오는 업체 거래명세서 미수령 시 요청(15시 전엔 전일, 뒤엔 금일). 발송·이동·삭제·읽음 변경 없음.
