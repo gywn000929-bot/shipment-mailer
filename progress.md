@@ -8,7 +8,7 @@
 
 ---
 
-## 2026-12-15 · 거래명세서 수량·단가 대조 (PR #?)
+## 2026-12-15 · 거래명세서 수량·단가 대조 (PR #128)
 - `stmt-check.html` + `js/stmt-check.js` 신규: 거래명세서(PDF·엑셀·스캔/사진 OCR·붙여넣기)에서 "수량×단가=금액"이 맞는 줄을 품목으로 읽고, 전산 입고 엑셀(입고수량·단가)과 단가표(동가 연동 구간표 포함)에 맞춰 단가 다름·수량 다름·입고 없음·명세서에 없음을 표시. 결과 엑셀 3시트, 업체 확인 메일 .eml 초안.
 - 아침 메일 정리: `inbox_rules.json` 거래명세서 종류에 화면 연결(page/slot) → today.html에서 "거래명세서 대조에 넣기". index.html 사용자 메뉴(data-me)에 링크, guide.html 안내.
 - 시험: `tests/make_stmt_fixture.py` + `tests/stmt_check_e2e.js`.
