@@ -1,0 +1,50 @@
+{
+  "_설명": "아침 메일 정리(inbox_router.py) 규칙. 위에서부터 처음 맞는 규칙으로 분류합니다. 고칠 때는 이 파일을 복사해 inbox_rules.local.json 으로 저장하고 그 파일을 고치세요(있으면 그쪽을 먼저 씁니다).",
+  "save_root": "~/Documents/메일첨부",
+  "internal_domains": ["kdaea.com"],
+  "types": [
+    {"key": "ket_ship",  "label": "KET 출하내역",   "sender": ["rpa1@ket.com"], "subject": ["출하내역"], "need": "any", "page": "ket-check.html", "slot": "ship"},
+    {"key": "statement", "label": "거래명세서",     "subject": ["거래명세서", "거래 명세서", "명세서 송부"]},
+    {"key": "new_po",    "label": "태국 NEW PO",    "subject": ["NEW PO", "Revise PO"], "page": "check.html"},
+    {"key": "invoice",   "label": "인보이스",       "subject": ["Report Invoice", "INVOICE"], "page": "invoice.html", "slot": "inv"},
+    {"key": "customs",   "label": "필증·면장",      "subject": ["필증", "면장", "수입신고", "수출신고"], "sender": ["customs"]},
+    {"key": "th_request","label": "태국 REQUEST",   "subject": ["REQUEST AIR", "REQUEST SEA", "Purchase Request", "FORECAST", "VSE LIST", "Short information"]},
+    {"key": "forwarder", "label": "포워더 서류",    "subject": ["HAWB", "HBL", "MBL", "선적서류", "BOOKING", "항공 스케줄", "선박 스케줄", "[무브맥스]"], "sender": ["movemax.co.kr", "hs-global.co.kr"]},
+    {"key": "rohs",      "label": "RoHS·성적서",    "subject": ["RoHS", "PFAS", "Phthalate", "성적서", "Test Report", "MSDS", "REACH", "화학물질"]},
+    {"key": "vendor_reply","label": "업체 회신",    "subject": ["출하 요청", "출하요청", "긴급 자재", "발주", "미입고", "출하 LIST", "출하LIST"], "subject_re": ["[가-힣A-Za-z]+-\\d{5}"], "external": true},
+    {"key": "internal",  "label": "사내",           "internal": true},
+    {"key": "etc",       "label": "기타"}
+  ],
+  "vendor_names": {
+    "ket.com": "KET",
+    "feelux.com": "필룩스",
+    "jst-korea.com": "JST",
+    "theconnintl.co.kr": "더콘",
+    "bandoamp.com": "반도",
+    "bandomk.com": "반도",
+    "tae-yang.co.kr": "태양단자",
+    "ihitech.co.kr": "하이테크",
+    "daeilcst.co.kr": "대일CST",
+    "movemax.co.kr": "무브맥스",
+    "hs-global.co.kr": "HS글로벌"
+  },
+  "statement_vendors": [
+    {"name": "필룩스", "match": ["feelux.com"]}
+  ],
+  "statement_request": {
+    "_설명": "check_after 시각 전에는 지난 근무일 거래명세서, 뒤에는 오늘 것을 봅니다. 본문의 {day}는 전일/금일로 바뀝니다.",
+    "check_after": "15:00",
+    "subject": "대아홀딩스 거래명세서 요청의 건",
+    "body": "안녕하세요\n\n{day} 입고된 자재 거래명세서 부탁드립니다.\n\n감사합니다."
+  },
+  "new_po_reply": "Received. Thanks.",
+  "followup": {
+    "lookback_days": 7,
+    "wait_workdays": 1,
+    "request_words": ["부탁드립니다", "부탁 드립니다", "요청드립니다", "요청 드립니다", "확인 부탁", "회신 부탁", "알려주", "알려 주", "주시기 바랍니다", "주시면 감사", "가능할까요", "가능한지", "please", "kindly", "could you", "can you", "let me know", "?"],
+    "ignore_subject": ["정기출하 LIST", "정기 출하 LIST"],
+    "body_ko": "안녕하세요\n\n아래 메일 관련하여 회신 부탁드립니다.\n\n감사합니다.",
+    "body_en": "Dear all,\n\nKindly check the mail below and reply.\n\nThank you."
+  },
+  "skip_attachments": {"image_under_kb": 60, "ext": [".ics", ".vcf"]}
+}

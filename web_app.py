@@ -130,6 +130,21 @@ def save_upload(name, data):
     return p
 
 
+# ---------------------------------------------------------------- 아침 메일 정리 (inbox_router.py)
+INBOX_LOCK = threading.Lock()
+
+
+def _inbox_path(rel):
+    """메일첨부 폴더 안의 파일만 (폴더 밖 경로는 None)"""
+    try:
+        import inbox_router as ir
+        root = ir.save_root(ir.load_rules())
+    except Exception:
+        return None
+    p = os.path.normpath(os.path.join(root, (rel or "").replace("/", os.sep)))
+    return p if p == root or p.startswith(root + os.sep) else None
+
+
 # ---------------------------------------------------------------- HTTP
 # GitHub 화면(https://gywn000929-bot.github.io/...)에서도 이 PC의 Outlook에 초안을 넣을 수 있게 허용하는 출처
 ALLOWED_ORIGINS = {"https://gywn000929-bot.github.io"}
@@ -205,6 +220,21 @@ class H(BaseHTTPRequestHandler):
                 self._json({"ok": True, "mails": find_order_mails(int(q.get("days", ["7"])[0] or 7))})
             except Exception as e:
                 self._json({"ok": False, "error": str(e)})
+        elif u.path == "/api/inbox/today":
+            try:
+                import inbox_router as ir
+                self._json({"ok": True, "today": ir.load_today(), "root": ir.save_root(ir.load_rules()), "running": INBOX_LOCK.locked()})
+            except Exception as e:
+                self._json({"ok": False, "error": str(e)})
+        elif u.path == "/api/inbox/file":
+            p = _inbox_path(q.get("id", [""])[0])
+            if not p or not os.path.isfile(p):
+                return self._json({"ok": False, "error": "파일을 찾지 못했습니다."}, 404)
+            with open(p, "rb") as f:
+                b = f.read()
+            self.send_response(200); self.send_header("Content-Type", "application/octet-stream")
+            self._cors(); self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
         elif u.path == "/api/vendors":
             try:
                 from config_tools import VendorSheet
@@ -240,6 +270,37 @@ class H(BaseHTTPRequestHandler):
                 from outlook_bridge import save_drafts
                 res = save_drafts(fields.get("mails", []))
                 self._json({"ok": all(r["ok"] for r in res), "results": res})
+            except Exception as e:
+                self._json({"ok": False, "error": str(e)})
+        elif u.path == "/api/inbox/run":
+            # 아침 메일 정리 (읽기 + 첨부 저장 + 초안만. 발송·이동·삭제 없음)
+            if not INBOX_LOCK.acquire(blocking=False):
+                return self._json({"ok": False, "error": "이미 메일 정리 중입니다. 잠시 뒤 다시 누르세요."})
+            try:
+                import inbox_router as ir
+                days = int(fields.get("days") or 0) or None
+                r = ir.run(ir.make_source(), days=days, make_drafts=bool(fields.get("drafts")), log=log)
+                self._json({"ok": True, "today": r})
+            except Exception as e:
+                log(f"[메일 정리] 실패: {e}", "err")
+                self._json({"ok": False, "error": str(e)})
+            finally:
+                INBOX_LOCK.release()
+        elif u.path == "/api/inbox/followup":
+            try:
+                import inbox_router as ir
+                res = ir.followup_drafts(fields.get("items", []), log=log)
+                self._json({"ok": all(r["ok"] for r in res), "results": res})
+            except Exception as e:
+                self._json({"ok": False, "error": str(e)})
+        elif u.path == "/api/inbox/open":
+            p = _inbox_path(fields.get("id", "")) if fields.get("id") else _inbox_path(".")
+            try:
+                if not p or not os.path.exists(p):
+                    raise RuntimeError("파일을 찾지 못했습니다.")
+                if sys.platform.startswith("win"):
+                    os.startfile(p)
+                self._json({"ok": True})
             except Exception as e:
                 self._json({"ok": False, "error": str(e)})
         elif u.path == "/api/run_ship":

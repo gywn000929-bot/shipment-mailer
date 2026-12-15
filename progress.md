@@ -8,6 +8,14 @@
 
 ---
 
+## 2026-12-15 · 아침 메일 정리 + 답 안 온 요청 추적 (PR #125)
+- `inbox_router.py` 신규: 클래식 Outlook(COM)에서 받은 메일을 `inbox_rules.json` 규칙으로 분류(KET 출하내역·거래명세서·태국 NEW PO·인보이스·필증·REQUEST·포워더·RoHS·업체 회신·사내·기타), 첨부를 `문서\메일첨부\날짜\종류\MMDD_업체_이름`으로 저장, today.json·오늘할일.html 생성. 같은 날 다시 돌리면 아침 범위 유지, 첨부·초안 중복 없음.
+- 정형 회신 초안(--drafts): NEW PO "Received. Thanks." 전체 회신(이미 답한 건 제외), 매일 오는 업체 거래명세서 미수령 시 요청(15시 전엔 전일, 뒤엔 금일). 발송·이동·삭제·읽음 변경 없음.
+- 답 안 온 요청: 최근 7일 보낸 메일 중 요청 문구가 있고 1근무일 넘게 받는 쪽 회신 없는 것. today.html에서 골라 재요청 전체 회신 초안.
+- `web_app.py`(메일 작성기 프로그램) `/api/inbox/today|file|run|open|followup` 추가. `today.html`+`js/today.js` 신규, index.html 사용자 메뉴(data-me)에 링크.
+- `js/inbox-pick.js`: ket-check.html·invoice.html에 "📧 메일에서 받은 파일 넣기", `?inbox=` 링크로 열면 파일 자동 투입.
+- `0_morning_mail.bat`, `0_morning_schedule.bat`(평일 8:40 자동), guide.html #today. 테스트: `tests/test_inbox_router.py`, `tests/today_e2e.js`(가짜 메일함).
+
 ## 2026-12-15 · KET 출하내역 ↔ 입고 대조를 별도 화면으로 (PR #123)
 - 사용자 요청(자주 써서 다른 탭으로): ket.html 4번 칸을 `ket-check.html`로 옮김. ket.html 머리글과 옛 4번 자리에 "새 탭으로 열기" 링크, index.html 사용자 메뉴(data-me, 점검·대조)에 링크 추가. 계장님 화면은 그대로.
 - `js/ket-rpa.js?v=2`: 화면에 있는 칸만 묶도록 init 분리. guide.html #ketcheck 절 추가.

@@ -8,3 +8,4 @@ dist/
 *.spec
 *.lnk
 mailmaker_bridge.log
+inbox_rules.local.json
