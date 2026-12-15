@@ -8,7 +8,7 @@
 
 ---
 
-## 2026-12-15 · KET 출하내역 ↔ 입고 대조를 별도 화면으로 (PR #TBD)
+## 2026-12-15 · KET 출하내역 ↔ 입고 대조를 별도 화면으로 (PR #123)
 - 사용자 요청(자주 써서 다른 탭으로): ket.html 4번 칸을 `ket-check.html`로 옮김. ket.html 머리글과 옛 4번 자리에 "새 탭으로 열기" 링크, index.html 사용자 메뉴(data-me, 점검·대조)에 링크 추가. 계장님 화면은 그대로.
 - `js/ket-rpa.js?v=2`: 화면에 있는 칸만 묶도록 init 분리. guide.html #ketcheck 절 추가.
 
