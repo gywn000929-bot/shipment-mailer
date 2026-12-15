@@ -1,4 +1,4 @@
-/* KET RPA 출하내역 반영 · 입고 대조 (ket.html 3·4번 칸)
+/* KET RPA 출하내역 반영(ket.html 3번 칸) · 출하내역 ↔ 입고 대조(ket-check.html)
    - 출하내역: rpa1@ket.com 이 매일 보내는 "대아홀딩스 주식회사_YYYYMMDD.xlsx"
      열: 판매처명 | 납품번호 | 자재번호 | PO번호("태국1(12/09~12/30)") | 출고일("2026.12.15") | 수량 | 단가 | 금액 | 납기요청일
    - 입고 파일: 전산 입고 엑셀("KET 0824 입고.xls")
@@ -239,18 +239,23 @@ function cmpWorkbook() {
 const mmdd = () => { const d = new Date(); return `${pad2(d.getMonth() + 1)}${pad2(d.getDate())}`; };
 
 // ---------------------------------------------------------------- 묶기
-function initKetRpa() {
-  bindDrop("dropRpa", "rpaFiles", "rpaName");
-  $("rpaFiles").addEventListener("change", () => { rpaAddShip([...$("rpaFiles").files]); $("rpaFiles").value = ""; });
-  $("btnRpaApply").onclick = applyShip;
-  $("btnRpaDl").onclick = () => download(new Blob([XLSX.write(shipWorkbook(), { type: "array", bookType: "xlsx" })]), `KET 출하내역 반영_${mmdd()}.xlsx`);
-  $("btnRpaClear").onclick = () => { RPA.ship = []; RPA.shipFiles = []; $("rpaName").textContent = "아직 없음"; $("dropRpa").classList.remove("has"); renderShip(); };
-  bindDrop("dropCmpShip", "cmpShipFiles", "cmpShipName");
-  bindDrop("dropCmpIn", "cmpInFiles", "cmpInName");
-  $("cmpShipFiles").addEventListener("change", () => rpaLoadCmp("rpaIn", [...$("cmpShipFiles").files]));
-  $("cmpInFiles").addEventListener("change", () => rpaLoadCmp("inb", [...$("cmpInFiles").files]));
-  $("cmpCols").addEventListener("change", (e) => { const s = e.target; if (!s.dataset.f) return; RPA[s.dataset.w][+s.dataset.t].cols[s.dataset.f] = +s.value; renderCmp(); });
-  $("cmpAll").addEventListener("change", renderCmp); $("cmpOnlyKet").addEventListener("change", renderCmp);
-  $("btnCmpDl").onclick = () => download(new Blob([XLSX.write(cmpWorkbook(), { type: "array", bookType: "xlsx" })]), `KET 출하-입고 대조_${mmdd()}.xlsx`);
-  renderShip(); renderCmp();
+function initKetRpa() {   // 있는 칸만 묶는다: ket.html(3번 출하 반영), ket-check.html(출하 ↔ 입고 대조)
+  if ($("dropRpa")) {
+    bindDrop("dropRpa", "rpaFiles", "rpaName");
+    $("rpaFiles").addEventListener("change", () => { rpaAddShip([...$("rpaFiles").files]); $("rpaFiles").value = ""; });
+    $("btnRpaApply").onclick = applyShip;
+    $("btnRpaDl").onclick = () => download(new Blob([XLSX.write(shipWorkbook(), { type: "array", bookType: "xlsx" })]), `KET 출하내역 반영_${mmdd()}.xlsx`);
+    $("btnRpaClear").onclick = () => { RPA.ship = []; RPA.shipFiles = []; $("rpaName").textContent = "아직 없음"; $("dropRpa").classList.remove("has"); renderShip(); };
+    renderShip();
+  }
+  if ($("dropCmpShip")) {
+    bindDrop("dropCmpShip", "cmpShipFiles", "cmpShipName");
+    bindDrop("dropCmpIn", "cmpInFiles", "cmpInName");
+    $("cmpShipFiles").addEventListener("change", () => rpaLoadCmp("rpaIn", [...$("cmpShipFiles").files]));
+    $("cmpInFiles").addEventListener("change", () => rpaLoadCmp("inb", [...$("cmpInFiles").files]));
+    $("cmpCols").addEventListener("change", (e) => { const s = e.target; if (!s.dataset.f) return; RPA[s.dataset.w][+s.dataset.t].cols[s.dataset.f] = +s.value; renderCmp(); });
+    $("cmpAll").addEventListener("change", renderCmp); $("cmpOnlyKet").addEventListener("change", renderCmp);
+    $("btnCmpDl").onclick = () => download(new Blob([XLSX.write(cmpWorkbook(), { type: "array", bookType: "xlsx" })]), `KET 출하-입고 대조_${mmdd()}.xlsx`);
+    renderCmp();
+  }
 }
