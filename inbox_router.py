@@ -287,7 +287,9 @@ def run(source, rules=None, days=None, make_drafts=False, dry_run=False, now=Non
             files.append({"id": rel.replace("\\", "/"), "name": a["name"], "size": a.get("size") or 0})
         out_mails.append({"id": short_id(m.get("entry_id")), "received": m["received"].strftime("%Y-%m-%d %H:%M"),
                           "sender": m.get("sender_name") or m.get("sender_addr") or "", "sender_addr": m.get("sender_addr") or "",
-                          "vendor": vendor_of(m, rules), "subject": m.get("subject") or "", "type": t["key"], "files": files})
+                          "vendor": vendor_of(m, rules), "subject": m.get("subject") or "", "type": t["key"], "files": files,
+                          # 태국 PO·REQUEST는 선적 가능일 회신(ship-reply.html)이 원 메일에 전체 회신 초안을 만들 수 있게 메일 키를 넘긴다
+                          **({"key": m.get("entry_id")} if t["key"] in ("new_po", "th_request") else {})})
 
     # 거래명세서: 매일 오는 업체 중 아직 안 온 곳. 오후(check_after) 전에는 지난 근무일 것, 뒤에는 오늘 것을 본다
     sreq = rules.get("statement_request", {})
@@ -508,6 +510,26 @@ class OutlookSource:
         except Exception:
             pass
 
+    def update_reply_draft(self, mail, old_text, text):
+        """같은 대화의 임시 보관함 초안 중 old_text(아침에 만든 "Received. Thanks.")가 든 것을 찾아 text로 바꾼다. 찾으면 True"""
+        it = self._items.get(mail["entry_id"]) or self.ns.GetItemFromID(mail["entry_id"])
+        conv = getattr(it, "ConversationID", "") or ""
+        drafts = self.ns.GetDefaultFolder(16).Items      # olFolderDrafts
+        for d in list(drafts)[-200:]:
+            try:
+                if conv and (getattr(d, "ConversationID", "") or "") != conv:
+                    continue
+                body = d.HTMLBody or ""
+                old = self._text_html(old_text)
+                if old not in body:
+                    continue
+                d.HTMLBody = body.replace(old, self._text_html(text), 1)
+                d.Save()
+                return True
+            except Exception:
+                continue
+        return False
+
     def new_draft(self, to, subject, text):
         from outlook_bridge import save_drafts
         res = save_drafts([{"to": to, "cc": [], "subject": subject, "html": self._text_html(text), "html_has_sig": False}])
@@ -531,6 +553,26 @@ def followup_drafts(keys, rules=None, source=None, log=_print):
             done.append({"subject": k.get("subject", ""), "ok": False, "error": str(e)})
     log(f"[재요청 초안] {sum(1 for d in done if d['ok'])}통을 임시 보관함에 넣었습니다")
     return done
+
+
+def ship_reply_draft(key, subject, text, rules=None, source=None, log=_print):
+    """선적 가능일 회신(ship-reply.html): 아침에 만든 "Received. Thanks." 초안이 있으면 그 초안을 이 글로 바꾸고,
+    없으면 원 메일에 전체 회신 초안을 새로 만든다. 보내지는 않는다."""
+    rules = rules or load_rules()
+    src = source or make_source()
+    m = {"entry_id": key, "subject": subject or ""}
+    if not key:
+        raise RuntimeError("회신할 메일을 찾지 못했습니다. 아침 메일 정리를 다시 한 뒤 메일을 고르세요.")
+    old = rules.get("new_po_reply", "Received. Thanks.")
+    updated = False
+    try:
+        updated = src.update_reply_draft(m, old, text)
+    except Exception as e:
+        log(f"  ⚠ 기존 초안 찾기 실패: {e}", "warn")
+    if not updated:
+        src.reply_draft(m, text)
+    log(f"[선적 가능일 회신] {'기존 초안에 채움' if updated else '새 회신 초안'}: {subject}")
+    return {"updated": updated}
 
 
 # ---------------------------------------------------------------- 테스트·미리보기용 (Outlook 없이)
@@ -564,6 +606,13 @@ class FakeSource:
 
     def reply_draft(self, mail, text):
         self.drafts.append({"reply_to": mail.get("entry_id"), "text": text})
+
+    def update_reply_draft(self, mail, old_text, text):
+        for d in self.drafts:
+            if d.get("reply_to") == mail.get("entry_id") and old_text in d.get("text", ""):
+                d["text"] = d["text"].replace(old_text, text, 1)
+                return True
+        return False
 
     def new_draft(self, to, subject, text):
         self.drafts.append({"to": to, "subject": subject, "text": text})

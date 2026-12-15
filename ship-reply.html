@@ -1,0 +1,75 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>태국 PO·REQUEST 선적 가능일 회신</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<script src="js/xlsfix.js?v=1"></script>
+<link rel="stylesheet" href="css/base.css?v=3">
+<script src="js/core.js?v=16" defer></script>
+<script src="js/week.js?v=1" defer></script>
+<script src="js/inbox-pick.js?v=1" defer></script>
+<script src="js/ship-reply.js?v=1" defer></script>
+<link rel="stylesheet" href="css/plain.css?v=5">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><link rel="stylesheet" href="css/font.css?v=1">
+<style>
+#srGrid tr.bad td{background:#FDECEC}#srGrid tr.mut td{color:#999}
+#srGrid select,#srGrid input[type=date]{font-size:13px;padding:2px 4px}
+#srText{width:100%;min-height:220px;font-family:Consolas,monospace;font-size:13px}
+.srOpts{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px 16px}.srOpts label{display:flex;flex-direction:column;gap:2px;font-size:13px}
+.warn{color:#C00000}
+</style></head><body>
+<header><h1>✈ 태국 PO·REQUEST 선적 가능일 회신</h1><span class="hint">태국 주문서·요청 파일을 넣으면 품목마다 보낼 수 있는 ETD를 계산해 회신 초안을 만듭니다</span><span class="sp"></span>
+<a class="btn" href="guide.html#shipreply" target="_blank" rel="noopener">📖 사용 안내</a><a class="btn" data-nav href="today.html">🌅 오늘 메일 정리</a><a class="btn" data-nav href="index.html">📮 메일 작성기</a></header>
+<main>
+<div class="full"><div class="steps"><span>1. 태국 파일 넣기</span><span>2. 주간 리스트 넣기(재고·선박 ETD)</span><span>3. 빨간 줄 확인·방법 고치기</span><span>4. 회신 초안 받기</span></div></div>
+
+<section class="card full"><h2><span class="step">1</span> 파일 넣기 <span class="mut" id="srCount"></span></h2>
+ <div class="row" style="gap:12px;align-items:stretch">
+  <div class="drop" id="dropSrReq" style="flex:1"><b>태국 주문서 · REQUEST 파일</b>(NEW PO 엑셀, REQUEST AIR/SEA, 여러 개 가능)<small id="srReqName">아직 없음</small></div>
+  <div class="drop" id="dropSrList" style="flex:1"><b>주간 리스트</b>(선박 및 에어리스트 엑셀 · 재고와 선박 ETD를 씀, 선택)<small id="srListName">아직 없음</small></div>
+ </div>
+ <input type="file" id="srFiles" accept=".xlsx,.xls,.xlsm" multiple hidden><input type="file" id="srList" accept=".xlsx,.xls,.xlsm" hidden>
+ <div class="row" style="margin-top:8px"><button type="button" class="sm" id="btnSrMail">📧 아침 메일 정리에서 태국 메일 고르기</button><button type="button" class="sm" id="btnSrClear">🗑 품목 비우기</button><span class="mut" id="srMailNow"></span></div>
+ <div id="srMailList" style="margin-top:6px"></div>
+ <textarea id="srPaste" placeholder="또는 메일·엑셀의 표를 머리글(Item cd, Qty, NEED ETD …)까지 복사해서 여기에 붙여넣기 (Ctrl+V)" style="width:100%;height:46px;margin-top:8px"></textarea>
+ <div class="hint">지금 쓰는 재고: <b id="srStockNow"></b> · 선박 ETD: <b id="srVesselNow"></b></div>
+</section>
+
+<section class="card full" id="srCard2" style="display:none"><h2><span class="step">2</span> 품목별 선적 가능 ETD</h2>
+ <div class="gwrap"><div id="srGrid"></div></div>
+ <div class="hint">빨간 줄 = 요청 납기보다 늦게 도착하거나 날짜를 못 정한 품목. <b>방법</b>을 에어/선박으로 바꾸거나 <b>준비일</b>(입고 예정일)을 직접 넣으면 바로 다시 계산합니다. 체크를 끄면 회신에서 뺍니다.</div>
+ <details style="margin-top:8px"><summary><b>계산 기준</b> (이 PC에 기억)</summary>
+  <div class="srOpts" style="margin-top:8px">
+   <label>PO 방법<select id="sr_poMode"><option value="auto">자동: 선박으로 납기 안에 닿으면 선박</option><option value="air">모두 에어</option><option value="sea">모두 선박</option></select></label>
+   <label>선박 운송 일수(ETD→태국 도착)<input type="number" id="sr_transit" min="0"></label>
+   <label>선박 마감(ETD 며칠 전까지 준비)<input type="number" id="sr_vesselCut" min="0"></label>
+   <label>재고 없을 때 준비 기간(일, 발주 잔량 있음)<input type="number" id="sr_leadOnOrder" min="0"></label>
+   <label>BALANCE 1도 모자랄 때(추가 발주, 일)<input type="number" id="sr_leadNew" min="0"></label>
+   <label>Maker별 준비 기간 (예: KET=3, JST=10)<input type="text" id="sr_makerLead"></label>
+   <label>선박 ETD 직접 적기 (예: 19-Dec, 26-Dec · 비우면 주간 리스트 날짜)<input type="text" id="sr_vesselTxt"></label>
+   <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="sr_split"> 재고가 일부만 있으면 나눠서 회신</label>
+  </div>
+  <div class="hint">에어는 air-confirm과 같은 규칙입니다: <b>화요일 에어</b>(월요일 반장님 리스트까지 준비), <b>금요일 에어</b>(수요일 REMAIN까지 준비).</div>
+ </details>
+</section>
+
+<section class="card full" id="srCard3" style="display:none"><h2><span class="step">3</span> 회신 초안</h2>
+ <div class="srOpts">
+  <label>받는 사람<input type="text" id="srTo" placeholder="nit@... (Outlook 초안은 원 메일 전체 회신)"></label>
+  <label>제목<input type="text" id="srSubject" placeholder="RE: NEW PO ..."></label>
+  <label>인사 (비우면 없음)<input type="text" id="sr_greet" placeholder="Dear Ning,"></label>
+  <label>첫 줄<input type="text" id="sr_firstLine"></label>
+ </div>
+ <textarea id="srText" style="margin-top:8px"></textarea>
+ <div class="btns"><button class="ok" id="btnSrOutlook" style="display:none">📨 Outlook 회신 초안에 넣기</button><button class="ok" id="btnSrEml">📧 .eml 초안 받기</button><button id="btnSrCopy">📋 문구 복사</button><button id="btnSrXlsx">📥 품목별 엑셀 받기</button></div>
+ <div class="hint">메일은 보내지 않습니다. Outlook 초안은 아침 메일 정리가 만든 "Received. Thanks." 초안이 있으면 그 초안에 선적 가능일을 채우고, 없으면 원 메일에 전체 회신 초안을 새로 만듭니다(이 PC 메일 작성기 프로그램이 켜져 있을 때).</div>
+</section>
+<section class="card full"><h2>사용법</h2>
+ <ol>
+  <li>태국 NEW PO 엑셀이나 REQUEST AIR/SEA 파일을 왼쪽 칸에 넣습니다. 아침 메일 정리를 했다면 [📧 아침 메일 정리에서 태국 메일 고르기]로 첨부를 바로 넣을 수 있습니다.</li>
+  <li>오른쪽 칸에 이번 주 주간 리스트(선박 및 에어리스트 엑셀)를 넣으면 STOCK이 있는 품목은 바로 다음 에어/선박, 없는 품목은 준비 기간 뒤로 계산합니다.</li>
+  <li>회신 문구를 확인하고 Outlook 초안 또는 .eml로 받아 직접 보냅니다.</li>
+ </ol>
+ <div class="hint">넣은 파일은 내 PC 밖으로 나가지 않습니다(모두 이 브라우저 안에서 처리).</div>
+</section>
+</main><div class="toast" id="toast"></div>
+<script>window.addEventListener("DOMContentLoaded", () => { document.querySelectorAll("a[data-nav]").forEach((a) => { a.href += location.search.replace(/([?&])mail=[^&]*&?/, "$1").replace(/[?&]$/, ""); }); initShipReply(); });</script>
+</body></html>
