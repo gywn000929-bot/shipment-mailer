@@ -503,10 +503,11 @@ function bindBuild() {
   $("btnBuildClear").onclick = () => { BUILD.inputs = []; BUILD.out = null; $("bdFiles").value = ""; $("bdName").textContent = "아직 없음"; $("dropBuild").classList.remove("has"); renderBuild(); };
   $("btnBuild").onclick = () => { try { buildLists(); } catch (e) { console.error(e); toast(String(e.message || e)); BUILD.out = null; } renderBuild();
     if (BUILD.out && typeof recordShipLog === "function") { try { recordShipLog(BUILD.out); } catch (e) { console.error(e); } } };   // 차월 선박 요청 현황(monthly.html)용 기록. 실패해도 리스트 만들기에는 영향 없음
-  $("btnBuildDl").onclick = async () => { download(new Blob([await listBytes()]), listFileName()); if (typeof workLog === "function") workLog("list", listFileName(), `주간 리스트: ${listFileName().replace(/\.xlsx$/, "")}`); };
+  const toWeek = (bytes) => { if (typeof wkPut === "function") wkPut(wkCur(), "list", { name: listFileName(), bytes }, "list.html").catch((e) => console.error(e)); };   // 주차 데이터(week.js)에도 넣어 다른 화면에서 다시 올리지 않게
+  $("btnBuildDl").onclick = async () => { const lb = await listBytes(); download(new Blob([lb]), listFileName()); toWeek(lb); if (typeof workLog === "function") workLog("list", listFileName(), `주간 리스트: ${listFileName().replace(/\.xlsx$/, "")}`); };
   $("btnBuildUse").onclick = async () => {   // 만든 리스트를 메일 작성기 화면으로 넘긴다 (이 PC의 브라우저 안에서만 전달)
     try {
-      let s = ""; const bytes = await listBytes(); for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+      let s = ""; const bytes = await listBytes(); toWeek(bytes); for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
       localStorage.setItem(HANDOFF_KEY, JSON.stringify({ name: listFileName(), b64: btoa(s) }));
       location.href = "index.html" + location.search;
     } catch (e) { console.error(e); toast("바로 넘기지 못했습니다. '리스트 엑셀 받기'로 받은 뒤 메일 작성기에 넣어 주세요."); }

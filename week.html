@@ -1,0 +1,46 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>주차 출하 사이클</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<script src="js/xlsfix.js?v=1"></script>
+<link rel="stylesheet" href="css/base.css?v=3">
+<script src="js/core.js?v=16" defer></script>
+<script src="js/week.js?v=1" defer></script>
+<script src="js/week-hub.js?v=1" defer></script>
+<style>
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 4px}@media(max-width:800px){.flow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.flow div{border:1px solid #c3d0de;padding:8px 10px;font-size:13px;background:#fff}.flow div.done{background:#f0fdf4;border-color:#16a34a}.flow div.next{background:#fff7e6;border-color:#d97706}
+.flow b{display:block;font-size:14px;margin-bottom:2px}
+.ph{margin-bottom:6px}.ph h2 small{font-weight:400;font-size:13px;color:#2b2f36}
+.roles{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.role{border:1px solid #c3d0de;padding:10px 12px;background:#fff;display:flex;flex-direction:column;gap:6px}
+.role.has{border-color:#16a34a}.role h3{margin:0;font-size:15px;display:flex;gap:6px;align-items:center}.role h3 .n{margin-left:auto;font-size:12px;font-weight:400}
+.role .d{font-size:12px;color:#2b2f36}
+.role ul{list-style:none;margin:0;padding:0;font-size:13px}.role li{display:flex;gap:6px;align-items:center;padding:3px 0;border-top:1px dashed #e3e7ee}
+.role li span.nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.role li small{color:#2b2f36;white-space:nowrap}
+.role li button{padding:2px 8px;font-size:12px}
+.role .go{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}.role .go a{font-size:13px;padding:4px 10px}
+.role .add{border:1px dashed #9db2c9;padding:6px;text-align:center;font-size:12px;cursor:pointer;color:#2b2f36}.role .add.over{background:#EAF1F8}
+table.grid{border-collapse:collapse;width:100%;font-size:13px}table.grid th,table.grid td{border:1px solid #c3d0de;padding:4px 8px;text-align:left}
+table.grid th{background:#2E5C8A;color:#fff}tr.bad td{background:#FFE5E5}tr.warn td{background:#FFF6D5}
+.wks{display:flex;gap:6px;flex-wrap:wrap;font-size:13px}.wks button{padding:4px 10px;font-size:13px}.wks button.on{background:#2E5C8A;color:#fff}
+</style>
+<link rel="stylesheet" href="css/plain.css?v=5">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><link rel="stylesheet" href="css/font.css?v=1"></head><body>
+<header><h1>🗓 주차 출하 사이클</h1><span class="hint">리스트 → 출하요청 → 입고 → 인보이스 → 필증까지, 한 주에 쓰는 파일을 한곳에 모아 화면마다 다시 올리지 않게 합니다</span><span class="sp"></span>
+<a class="btn" data-nav href="gj/index.html">🏠 홈</a><a class="btn" data-nav href="index.html">📮 메일 작성기</a></header>
+<main style="display:block">
+<section class="card ph"><h2>이번 주 흐름 <small>파일이 있는 단계는 초록, 다음에 할 단계는 주황</small></h2><div class="flow" id="whFlow"></div></section>
+<div id="whPhases"></div>
+<section class="card ph"><h2>🛃 인보이스 ↔ 수출필증 <small>인보이스 번호(예: F1DAE261212-ADT(D))로 맞춰 필증이 아직 안 온 인보이스를 찾습니다</small></h2>
+ <div id="whPermit" class="hint">인보이스와 필증을 넣으면 여기에 나옵니다.</div>
+ <div class="row"><label>인보이스 번호 직접 더하기 <input type="text" id="whInvExtra" placeholder="F1DAE261212-ADT(D), F2DAE261212-SEA" style="min-width:320px"></label></div>
+</section>
+<section class="card ph"><h2>📦 다른 PC로 옮기기 · 지난 주</h2>
+ <div class="btns"><button id="btnWhExport" class="pri">📦 이 주 묶음 받기 (.json)</button><button id="btnWhImport">📂 묶음 불러오기</button><input type="file" id="whImp" accept=".json" hidden><button id="btnWhClear">이 주 파일 모두 지우기</button></div>
+ <p class="hint">묶음 파일 하나에 이 주 파일이 다 들어 있습니다. 다른 PC에서 불러오면 같은 주에 그대로 들어갑니다. 최근 16주만 보관하고 더 오래된 주는 저절로 지웁니다.</p>
+ <div class="wks" id="whWeeks"></div>
+</section>
+<p class="hint">파일은 이 PC의 브라우저 저장소에만 둡니다. 어디에도 보내지 않습니다. 각 화면에서 파일을 넣으면 위에서 고른 주에 저절로 모이고, 그 화면의 파일 칸에 「📂 파일 넣기」 단추가 생깁니다.</p>
+</main><div class="toast" id="toast"></div>
+<script>window.addEventListener("DOMContentLoaded", () => { document.querySelectorAll("a[data-nav]").forEach((a) => { a.href += location.search; }); });</script>
+</body></html>
