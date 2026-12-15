@@ -5,6 +5,7 @@
 <link rel="stylesheet" href="css/base.css?v=3">
 <script src="js/core.js?v=16" defer></script>
 <script src="js/invoice.js?v=1" defer></script>
+<script src="js/inbox-pick.js?v=1" defer></script>
 <style>
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}@media(max-width:800px){.two{grid-template-columns:minmax(0,1fr)}}
 .pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px;margin-top:8px;font-size:13px}.pick label{display:grid;gap:2px}.pick select{width:100%}
@@ -21,6 +22,7 @@ textarea.pz{width:100%;min-height:110px;font:inherit;padding:8px;margin-top:8px}
 <section class="card"><h2><span class="step">1</span> 인보이스</h2>
  <div class="drop" id="dropInv"><b>인보이스 엑셀</b>을 여기에 끌어다 놓거나 클릭<small id="invName">아직 없음</small></div>
  <input type="file" id="invFile" accept=".xlsx,.xls,.csv" hidden>
+ <div id="ibBar" style="margin-top:6px" data-types="invoice" data-slots='{"inv":"invFile"}'></div>
  <textarea class="pz" id="invPaste" placeholder="또는 인보이스 표를 머리글 줄부터 복사해 붙여넣기"></textarea>
  <div class="pick" id="invPick"></div>
 </section>
