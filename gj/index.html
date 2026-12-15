@@ -46,7 +46,7 @@ const ALL_TOOLS = [
   ["chulgo.html", "🚢 출고 점검", "출고 내역 ↔ 리스트"], [WHO === "kim" ? "kim.html" : "my.html", "📅 이번 주 할 일", "요일별 할 일 · 담당 업체"],
   ["yeonho.html", "🔩 연호 발주 · 점검", "연호 미납조회 + 리스트 → 최종발주"], ["ket.html", "📦 KET 대기건 · 파렛트", "대기 목록 → 파렛트별 수량"],
   ["pallet.html", "🧱 파렛트 수량 취합", "업체 × 요일 → 단위별 합계"], ["match.html", "🔎 업체 미납 대사", "대아 미납 ↔ 업체 수주서"],
-  ["invoice.html", "🧾 인보이스 수량 대조", "인보이스 ↔ 실제 입고"], ["mailbox.html", "✉ 메일 문구 보관함", "양식 + 표 붙여넣기 → 본문"],
+  ["invoice.html", "🧾 인보이스 수량 대조", "인보이스 ↔ 실제 입고"], ["week.html", "🗓 주차 출하 사이클", "리스트 → 출하요청 → 입고 → 인보이스 → 필증 파일 한곳에"], ["mailbox.html", "✉ 메일 문구 보관함", "양식 + 표 붙여넣기 → 본문"],
   ["tools.html", "🧰 작은 도구", "USD 단가 · 픽업 메일 · 미결 트래커"], ["monthly.html", "📈 차월 선박 요청 현황", "월말 보고 표 · 메일"],
 ];
 $g("allTools").innerHTML = ALL_TOOLS.map(([h, t, d]) => `<a class="tile" href="${TOOL(W_Q(h))}"><b>${t}</b><span>${escG(d)}</span></a>`).join("");
