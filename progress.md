@@ -8,7 +8,7 @@
 
 ---
 
-## 2026-12-15 · 태국 Request · Forecast 검증 (PR #?)
+## 2026-12-15 · 태국 Request · Forecast 검증 (PR #126)
 - `request-check.html` + `js/request-check.js` 신규: 태국 Request SEA(F1·F2)와 FORECAST DAE-A HOLDINGS(F1·F2)를 넣으면 요청누락·요청과소·과다요청·FC미등록·SUMMARY 중복 행·팩 단위·재고기준차이(PRICE 재고 > FC 재고)·SUMMARY #REF! 칸 수를 찾고, 결과 엑셀과 Ms. Nit 앞 영문 질의 메일 초안(.eml, 결과 엑셀 첨부)을 만듦.
 - 규칙은 12/10 수작업 `태국_FC_Request_검증.xlsx`와 같음: 필요량 = 기준일~(가까운 선박 3척 마지막 ETD+10일) 월 FC 날짜 비율, 순부족 = 필요량 − Stock+Over Out, 각 ETD 시트 마지막 차수 = 현재 요청. 12/4 메일 첨부 + 12/1 FORECAST로 누락 92·과소 112·과다 10·FC미등록 22·중복 15·팩 2, F1 94%·F2 45% 모두 일치.
 - FORECAST F2 파일은 월 머리글 연도가 둘째 칸부터 틀려 있어(2026-01, 2025-02…) 첫 달부터 칸 순서로 셈.
