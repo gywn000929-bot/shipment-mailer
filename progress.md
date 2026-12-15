@@ -8,7 +8,7 @@
 
 ---
 
-## 2026-12-15 · 태국 PO·REQUEST 선적 가능일 회신 초안 (PR #PRNO)
+## 2026-12-15 · 태국 PO·REQUEST 선적 가능일 회신 초안 (PR #127)
 - `ship-reply.html` + `js/ship-reply.js` 신규: 태국 주문서(Order No/Item cd/Qty/Delivery date)·REQUEST AIR/SEA(NEED ETD, `600>>2,100`, ETD 칸)·붙여넣기 표를 읽어 품목별 선적 가능 ETD 계산. 주간 리스트(STOCK·BALANCE 1·ETD 칸)가 있으면 재고 있음 → 바로, 입고 대기 → 준비 7일, BALANCE 1 부족 → 추가 발주 21일(Maker별·직접 준비일 가능). 재고 일부면 나눠서.
 - 에어는 air-confirm 규칙(화요일 = 월요일 리스트, 금요일 = 수요일 REMAIN까지 준비). 선박은 주간 리스트 ETD 날짜(또는 직접), 마감 ETD 3일 전. PO는 선박으로 Delivery date(도착일, 운송 10일) 안이면 선박·아니면 에어, REQUEST는 NEED ETD(ETD 그대로)와 비교. 늦는 줄 빨강.
 - 회신: "Received. Thanks." + 한 날짜면 "It can be shipped by air ETD 18-Dec.", 여러 날짜면 ETD별 품목 묶음. .eml(X-Unsent)·복사·품목별 엑셀.
