@@ -8,6 +8,11 @@
 
 ---
 
+## 2026-12-15 · 거래명세서 수량·단가 대조 (PR #128)
+- `stmt-check.html` + `js/stmt-check.js` 신규: 거래명세서(PDF·엑셀·스캔/사진 OCR·붙여넣기)에서 "수량×단가=금액"이 맞는 줄을 품목으로 읽고, 전산 입고 엑셀(입고수량·단가)과 단가표(동가 연동 구간표 포함)에 맞춰 단가 다름·수량 다름·입고 없음·명세서에 없음을 표시. 결과 엑셀 3시트, 업체 확인 메일 .eml 초안.
+- 아침 메일 정리: `inbox_rules.json` 거래명세서 종류에 화면 연결(page/slot) → today.html에서 "거래명세서 대조에 넣기". index.html 사용자 메뉴(data-me)에 링크, guide.html 안내.
+- 시험: `tests/make_stmt_fixture.py` + `tests/stmt_check_e2e.js`.
+
 ## 2026-12-15 · 아침 메일 정리 + 답 안 온 요청 추적 (PR #125)
 - `inbox_router.py` 신규: 클래식 Outlook(COM)에서 받은 메일을 `inbox_rules.json` 규칙으로 분류(KET 출하내역·거래명세서·태국 NEW PO·인보이스·필증·REQUEST·포워더·RoHS·업체 회신·사내·기타), 첨부를 `문서\메일첨부\날짜\종류\MMDD_업체_이름`으로 저장, today.json·오늘할일.html 생성. 같은 날 다시 돌리면 아침 범위 유지, 첨부·초안 중복 없음.
 - 정형 회신 초안(--drafts): NEW PO "Received. Thanks." 전체 회신(이미 답한 건 제외), 매일 오는 업체 거래명세서 미수령 시 요청(15시 전엔 전일, 뒤엔 금일). 발송·이동·삭제·읽음 변경 없음.

@@ -4,7 +4,7 @@
   "internal_domains": ["kdaea.com"],
   "types": [
     {"key": "ket_ship",  "label": "KET 출하내역",   "sender": ["rpa1@ket.com"], "subject": ["출하내역"], "need": "any", "page": "ket-check.html", "slot": "ship"},
-    {"key": "statement", "label": "거래명세서",     "subject": ["거래명세서", "거래 명세서", "명세서 송부"]},
+    {"key": "statement", "label": "거래명세서", "page": "stmt-check.html", "slot": "stmt",     "subject": ["거래명세서", "거래 명세서", "명세서 송부"]},
     {"key": "new_po",    "label": "태국 NEW PO",    "subject": ["NEW PO", "Revise PO"], "page": "check.html"},
     {"key": "invoice",   "label": "인보이스",       "subject": ["Report Invoice", "INVOICE"], "page": "invoice.html", "slot": "inv"},
     {"key": "customs",   "label": "필증·면장",      "subject": ["필증", "면장", "수입신고", "수출신고"], "sender": ["customs"]},
