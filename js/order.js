@@ -215,7 +215,7 @@ function ordViaHtml(via, main) {
   }).join("");
 }
 // ---------------------------------------------------------------- ERP 수주현황 (수주→발주처리의 건) → 체크할 수주 고르기
-// 넣은 수주현황 엑셀의 모든 줄을 ERP 화면처럼 품목명△ → 납기일자△ 순으로 펼치고(No = 그 순서의 줄 번호), 체크할 줄에 미리 체크해 둔다.
+// 넣은 수주현황 엑셀의 모든 줄을 ERP 화면처럼 품목명△ → 수주일자△ → 납기일자△ 순으로 펼치고(No = 그 순서의 줄 번호), 체크할 줄에 미리 체크해 둔다.
 // 고르는 법: 품목(공장+M코드)·달마다 납기일자 빠른 줄부터 수주수량을 더해 추가 발주수량이 찰 때까지. 한 수주는 한 번만.
 function ordIsSoo(wb) { return wb.SheetNames.some((sn) => findHeaderRow(sheetRows(wb, sn), ["수주수량", "수주번호"]) >= 0); }
 function ordParseSoo(wb, fileName) {
@@ -232,9 +232,9 @@ function ordParseSoo(wb, fileName) {
       const so = g(r, cSo), fm = so.match(/^(F\d+)/i);
       return { idx: i, no: cNo >= 0 ? g(r, cNo) : String(i + 1), fac: fm ? fm[1].toUpperCase() : "", cust: g(r, cCust), custName: g(r, cCn), item: g(r, cIc), cd: g(r, cCd).toUpperCase(), name: g(r, cNm), spec: g(r, cSpec), unit: g(r, cUnit), qty: toNum(r[cQ]), sdate: cSd >= 0 ? ordDate(r[cSd]) : null, due: cDue >= 0 ? ordDate(r[cDue]) : null, so, seq: g(r, cSeq) };
     }).filter((x) => x.cd || x.name || x.so);
-    // ERP 화면 순서: 품목명 오름차순 → 납기일자 오름차순 (같으면 파일 순서). pos = 그 순서의 줄 번호(ERP No)
+    // ERP 화면 순서: 품목명 오름차순 → 수주일자 오름차순 → 납기일자 오름차순 (같으면 파일 순서). 계장님 ERP 정렬 기준(12/16 확인). pos = 그 순서의 줄 번호(ERP No)
     const t = (d) => (d ? d.getTime() : 9e15);
-    out.sort((a, b) => (a.name.toUpperCase() < b.name.toUpperCase() ? -1 : a.name.toUpperCase() > b.name.toUpperCase() ? 1 : 0) || t(a.due) - t(b.due) || a.idx - b.idx);
+    out.sort((a, b) => (a.name.toUpperCase() < b.name.toUpperCase() ? -1 : a.name.toUpperCase() > b.name.toUpperCase() ? 1 : 0) || t(a.sdate) - t(b.sdate) || t(a.due) - t(b.due) || a.idx - b.idx);
     out.forEach((x, i) => { x.pos = i + 1; x.key = `${x.so}|${x.seq}|${x.idx}`; });
     return out;
   }
@@ -287,7 +287,7 @@ function ordPickHtml() {
   const sumRows = [...ps].sort((a, b) => (a.take[0] ? a.take[0].pos : 1e9) - (b.take[0] ? b.take[0].pos : 1e9) || a.m.localeCompare(b.m));
   return `<section class="sooBox">
     <div class="sHead"><div><h3>수주→발주처리 체크</h3>
-      <p>넣은 엑셀을 ERP처럼 <b>품목명 → 납기일자</b> 순으로 정렬했어요. 체크된 줄을 ERP에서도 똑같이 체크하면 됩니다.</p></div>
+      <p>넣은 엑셀을 ERP처럼 <b>품목명 → 수주일자 → 납기일자</b> 순으로 정렬했어요. 체크된 줄을 ERP에서도 똑같이 체크하면 됩니다.</p></div>
       <button type="button" class="ok" id="sooXls">체크 목록 엑셀 받기</button></div>
     <div class="sFacts"><span><b>${need.length}</b>품목</span><span><b>${nOn}</b>줄 체크</span><span>발주 <b>${fmtNum(ordTot)}</b></span>${ps.some((p) => p.take.length && p.diff < 0) || miss.length ? `<span class="warnTxt">확인 필요 <b>${ps.filter((p) => !p.take.length || p.diff < 0).length}</b>건</span>` : ""}</div>
     <table class="sSum"><thead><tr><th>품목명</th><th>공장·납기</th><th class="r">추가 발주</th><th class="r">클릭</th><th>No</th><th>상태</th></tr></thead><tbody>
@@ -331,7 +331,7 @@ function ordSooXls() {
   const ws = {}, H = 3; let r = 0;
   const line = { style: "thin", color: { rgb: "000000" } }, grp = { style: "medium", color: { rgb: "000000" } };
   put(ws, r++, 0, `수주→발주처리 체크 (${fmtDate(new Date())})`, { font: F({ sz: 16, bold: true }), alignment: { vertical: "center" } });
-  put(ws, r++, 0, `노란 줄 = 체크할 줄 (${ORD.soo.filter(on).length}줄 · ${groups.filter((G) => G.on.length).length}품목 · 발주 합계 ${fmtNum(ordTot)})    ERP에서 품목명 → 납기일자 순으로 정렬하면 No가 같습니다.`, { font: F({ sz: 12, bold: true }), alignment: { vertical: "center" } });
+  put(ws, r++, 0, `노란 줄 = 체크할 줄 (${ORD.soo.filter(on).length}줄 · ${groups.filter((G) => G.on.length).length}품목 · 발주 합계 ${fmtNum(ordTot)})    ERP에서 품목명 → 수주일자 → 납기일자 순으로 정렬하면 No가 같습니다.`, { font: F({ sz: 12, bold: true }), alignment: { vertical: "center" } });
   r = H;
   hdr.forEach((h, c) => put(ws, r, c, h, { font: F({ sz: 12, bold: true, color: { rgb: "FFFFFF" } }), fill: fill("2E5C8A"), alignment: { horizontal: "center", vertical: "center", wrapText: true }, border: { top: line, bottom: line, left: line, right: line } }));
   r++;
