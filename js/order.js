@@ -79,7 +79,9 @@ function ordRowVendor(r, main) {
   v = v ? matchAlias(v) : "";
   return v && CONFIG.vendors[v] ? v : main;
 }
-function ordCompute(list, erp) {
+function ordCompute(list, erp, until) {
+  // 발주 기준일(until): 선박리스트 ETD가 이 날짜 이하인 주만 필요량으로 본다. 그 뒤 ETD는 이번 발주에서 뺀다
+  const inUntil = (d) => !until || d <= until;
   // 업체: ERP 파일의 거래처명 → 설정 업체. 대상 품목 = ERP에 있는 품목 + 그 업체 MAKER의 리스트 품목
   const vendNames = uniq(erp.map((e) => e.vendor).filter(Boolean));
   const cnt = (v) => erp.filter((e) => matchAlias(e.vendor) === v).length;
@@ -90,7 +92,7 @@ function ordCompute(list, erp) {
   // 달: 리스트 ETD 월 + ERP 납기일자 월을 모두 펼친다(11월·12월·1월 납기가 있으면 세 달 다). 사이에 빈 달도 채운다.
   // 시작 = 이번 달과 첫 ETD 달 중 빠른 달. 그보다 앞선 납기(밀린 것)는 시작 달 공급으로 본다. 오타 방지로 시작부터 24개월까지만 펼치고 그 뒤는 "이후"로
   const nextMonth = (k) => { const y = +k.slice(0, 4), m = +k.slice(5); return m === 12 ? `${y + 1}-01` : `${y}-${pad2(m + 1)}`; };
-  const etdMs = list.etdHeads.map((x) => monthKey(x.d)), dueMs = erp.filter((e) => e.due).map((e) => monthKey(e.due));
+  const etdMs = list.etdHeads.filter((x) => inUntil(x.d)).map((x) => monthKey(x.d)), dueMs = erp.filter((e) => e.due).map((e) => monthKey(e.due));
   const first = [monthKey(new Date()), ...etdMs].sort()[0];
   let cap = first; for (let i = 0; i < 23; i++) cap = nextMonth(cap);
   const last = [...etdMs, ...dueMs, first].filter((k) => k <= cap).sort().pop();
@@ -105,7 +107,7 @@ function ordCompute(list, erp) {
     const mine = erp.filter((e) => e.cd === r.cd && (!e.fac || !r.fac || e.fac === r.fac));
     const need = {}, sup = {}; let later = 0, nodue = 0;
     for (const m of months) { need[m] = 0; sup[m] = 0; }
-    for (const x of r.etd) need[monthKey(x.d)] += x.q;
+    for (const x of r.etd) if (inUntil(x.d)) need[monthKey(x.d)] += x.q;
     for (const e of mine) {
       if (!e.due) { nodue += e.qty; continue; }
       const k = monthKey(e.due);
@@ -120,10 +122,34 @@ function ordCompute(list, erp) {
       sugg[m] = short[m] ? Math.ceil(short[m] / unit) * unit : 0;
       avail += sugg[m];
     }
-    const firstNeed = r.etd.find((x) => x.q > 0);
+    const firstNeed = r.etd.find((x) => x.q > 0 && inUntil(x.d));
     out.push({ ...r, need, sup, later, short, sugg, unit, erpQty: mine.reduce((a, e) => a + e.qty, 0), vendor: ordRowVendor(r, vends[0] || ""), firstNeed: firstNeed ? firstNeed.d : null });
   }
   return { rows: out, months, vends, vendNames, onlyErp: [...erpCodes].filter((cd) => !rows.some((r) => r.cd === cd)) };
+}
+
+// ---------------------------------------------------------------- 발주 기준일 (선박리스트 ETD 몇 주까지)
+// 달력 칸 #ordUntil: 리스트를 새로 넣으면 첫 ETD~마지막 ETD로 범위를 잡고, 이전에 고른 날짜가 범위 안이면 그대로 둔다(아니면 마지막 ETD)
+const ordIso = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+function ordUntil() { const v = $("ordUntil") && $("ordUntil").value; if (!v) return null; const [y, m, d] = v.split("-").map(Number); return new Date(y, m - 1, d); }
+function ordSetUntil(list) {
+  const el = $("ordUntil"), hs = list.etdHeads; if (!el || !hs.length) return;
+  const lo = ordIso(hs[0].d), hi = ordIso(hs[hs.length - 1].d);
+  el.min = lo; el.max = hi; if (!el.value || el.value < lo || el.value > hi) el.value = hi;
+}
+function ordUntilInfo() {
+  const el = $("ordUntilInfo"); if (!el || !ORD || !ORD.list) return;
+  const u = ordUntil(), hs = ORD.list.etdHeads, inc = hs.filter((x) => !u || x.d <= u), out = hs.length - inc.length;
+  el.textContent = inc.length ? `ETD ${fmtCellDate(inc[0].d)} ~ ${fmtCellDate(inc[inc.length - 1].d)} · ${inc.length}주 포함${out ? ` (그 뒤 ${out}주 제외)` : " (전체)"}` : "이 날짜까지 ETD가 없습니다";
+}
+function ordReUntil() {
+  if (!ORD || !ORD.list) return;
+  const keep = { list: ORD.list, erp: ORD.erp, soo: ORD.soo };
+  ORD = { ...ordCompute(keep.list, keep.erp, ordUntil()), ...keep, edits: {} };
+  ordUntilInfo();
+  const n = ORD.rows.filter((r) => ORD.months.some((m) => r.sugg[m])).length;
+  log(`[기준일] ${$("ordUntil").value}까지 ETD로 다시 계산 · 추가 발주 ${n}품목`, "ok");
+  renderOrder(); ordMakeMail(); renderResult();
 }
 
 // ---------------------------------------------------------------- 실행 · 화면
@@ -137,7 +163,9 @@ async function runOrder() {
     log(`[리스트] 시트 '${list.sheet}' · ${list.length}품목 · ETD ${list.etdHeads.length}주 (${list.etdHeads.map((x) => fmtCellDate(x.d)).join(", ")})`);
     let erp = [];
     for (const f of fe) { const rows = ordParseErp(await ordReadWb(f), f.name); log(`[ERP 미납] ${f.name}: ${rows.length}줄 · 거래처 ${uniq(rows.map((r) => r.vendor)).join(", ") || "?"} · 미납 합계 ${fmtNum(rows.reduce((a, r) => a + r.qty, 0))}`); erp = erp.concat(rows); }
-    ORD = { ...ordCompute(list, erp), erp, edits: {}, soo: null };
+    ordSetUntil(list);
+    ORD = { ...ordCompute(list, erp, ordUntil()), list, erp, edits: {}, soo: null };
+    ordUntilInfo();
     const fs = $("ordSoo") && $("ordSoo").files[0];
     if (fs) { ORD.soo = ordParseSoo(await ordReadWb(fs), fs.name); log(`[ERP 수주] ${fs.name}: 미발주 수주 ${ORD.soo.length}줄 → 추가 발주마다 체크할 수주(No)를 골랐습니다.`); }
     const via = ORD.rows.filter((r) => r.vendor !== ORD.vends[0]);
@@ -376,6 +404,7 @@ function ordBind() {
   $("ordOut").addEventListener("keydown", sooGo);
   $("ordOut").addEventListener("click", (e) => { if (sooGo(e)) return; if (e.target.id === "sooXls") ordXlsxBlob(ordSooXls()).then((b) => download(b, safeName(`수주 체크 ${fmtDate(new Date()).slice(5).replace("-", "")}.xlsx`))); });
   $("ordOnlyShort").addEventListener("change", renderOrder);
+  if ($("ordUntil")) $("ordUntil").addEventListener("change", ordReUntil);
   $("btnOrd").onclick = runOrder;
   bindDrop("dropOrdList", "ordList", "ordListName"); bindDrop("dropOrdErp", "ordErp", "ordErpName");
   if ($("dropOrdSoo")) bindDrop("dropOrdSoo", "ordSoo", "ordSooName");
