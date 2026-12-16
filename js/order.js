@@ -223,7 +223,7 @@ function ordPicks() {
   }
   return out;
 }
-const ordPickNote = (p) => !p.take.length ? "수주 없음 — ERP 수주현황에 이 공장 품목 미발주 수주가 없습니다" : p.diff < 0 ? `수주 ${fmtNum(-p.diff)} 모자람 (있는 수주 다 체크)` : p.diff > 0 ? `마지막 No.${p.take[p.take.length - 1].pos} 줄은 ${fmtNum(p.take[p.take.length - 1].qty - p.diff)}만 필요 (${fmtNum(p.diff)} 넘침)` : "딱 맞음";
+const ordPickNote = (p) => !p.take.length ? "수주 없음 — ERP 수주현황에 이 공장 품목 미발주 수주가 없습니다" : p.diff < 0 ? `수주 ${fmtNum(-p.diff)} 모자람 (있는 수주 다 체크)` : p.diff > 0 ? `수주는 쪼갤 수 없어 그대로 발주 → 추가 발주보다 ${fmtNum(p.diff)} 많음` : "딱 맞음";
 // No 묶음 표시: [24,25,26,30] → "No.24~26, 30"
 const ordNoRange = (ns) => { const s = [...ns].sort((a, b) => a - b), o = []; for (let i = 0; i < s.length; i++) { let j = i; while (j + 1 < s.length && s[j + 1] === s[j] + 1) j++; o.push(j > i ? `${s[i]}~${s[j]}` : `${s[i]}`); i = j; } return o.length ? "No." + o.join(", ") : ""; };
 // 체크 상태: 추천(고른 줄) + 사용자가 화면에서 바꾼 줄(ORD.flip)
@@ -247,7 +247,7 @@ function ordPickHtml() {
   if (!ORD || !ORD.soo) return `<div class="hint" style="margin-top:10px">③ ERP 수주현황(수주→발주처리의 건) 엑셀도 넣으면, 그 목록을 ERP 화면과 같은 순서로 펼치고 <b>체크할 줄에 미리 체크</b>해 드립니다.</div>`;
   const { ps, rec, on } = ordSooState(), onlyNeed = !!ORD.sooOnly, groups = ordSooGroups(on);
   const need = groups.filter((G) => G.on.length), nOn = ORD.soo.filter(on).length;
-  const ordTot = ORD.soo.filter(on).reduce((a, x) => { const rc = rec.get(x.key); return a + (rc && rc.last && rc.p.diff > 0 ? x.qty - rc.p.diff : x.qty); }, 0);
+  const ordTot = ORD.soo.filter(on).reduce((a, x) => a + x.qty, 0);
   const pOf = (G) => ps.filter((p) => p.take.some((x) => G.rows.includes(x)));
   const miss = ps.filter((p) => !p.take.length);
   const pill = (p) => { const [c, t] = ordPickState(p); return `<span class="sPill ${c}">${esc(t)}</span>`; };
@@ -265,9 +265,9 @@ function ordPickHtml() {
     <div class="ordWrap sWrap"><table class="sooTbl"><thead><tr><th class="c">체크</th><th class="r">No</th><th>품목명</th><th class="r sooP">발주할 수량</th><th class="r">수주수량</th><th>메모</th><th>납기일자</th><th>수주일자</th><th>수주번호</th><th class="r">순번</th><th>거래처품목코드</th><th>거래처명</th></tr></thead><tbody>
     ${groups.map((G) => { if (onlyNeed && !G.on.length) return ""; let cum = 0; const gp = pOf(G);
       return `<tr class="sGh${G.on.length ? "" : " zero"}" id="soo-g-${esc(G.rows[0].pos)}"><td colspan="12"><span class="gName">${esc(G.name) || "(품목명 없음)"}</span>${G.on.length ? `<span class="gCnt">${G.on.length}개 체크</span><span class="mut">${esc(ordNoRange(G.on.map((x) => x.pos)))} · 합계 ${fmtNum(G.q)}</span>${gp.map((p) => `<span class="gP">${esc(p.r.fac)} ${monthLabel(p.m)} ${fmtNum(p.q)} ${pill(p)}</span>`).join("")}` : `<span class="mut">체크 없음</span>`}</td></tr>` +
-        G.rows.map((x) => { const c = on(x), rc = rec.get(x.key); if (c) cum += x.qty; const part = c && rc && rc.last && rc.p.diff > 0 ? x.qty - rc.p.diff : 0;
-          return `<tr class="${c ? "sooOn" : "off"}"><td class="c"><input type="checkbox" data-sk="${esc(x.key)}"${c ? " checked" : ""} aria-label="No.${x.pos} 체크"></td><td class="r">${x.pos}</td><td>${esc(x.name)}</td><td class="r sooP">${c ? fmtNum(part || x.qty) : ""}</td><td class="r">${fmtNum(x.qty)}</td>
-            <td class="memo">${c ? `${part ? `<span class="sPill over">${fmtNum(part)}만 필요</span> ` : ""}<span class="mut">누계 ${fmtNum(cum)}${!rc ? " · 직접 체크" : ""}</span>` : rc ? `<span class="mut">추천 해제함</span>` : ""}</td>
+        G.rows.map((x) => { const c = on(x), rc = rec.get(x.key); if (c) cum += x.qty; const over = c && rc && rc.last && rc.p.diff > 0 ? rc.p.diff : 0;
+          return `<tr class="${c ? "sooOn" : "off"}"><td class="c"><input type="checkbox" data-sk="${esc(x.key)}"${c ? " checked" : ""} aria-label="No.${x.pos} 체크"></td><td class="r">${x.pos}</td><td>${esc(x.name)}</td><td class="r sooP">${c ? fmtNum(x.qty) : ""}</td><td class="r">${fmtNum(x.qty)}</td>
+            <td class="memo">${c ? `${over ? `<span class="sPill over">${fmtNum(over)} 많음</span> ` : ""}<span class="mut">누계 ${fmtNum(cum)}${!rc ? " · 직접 체크" : ""}</span>` : rc ? `<span class="mut">추천 해제함</span>` : ""}</td>
             <td>${x.due ? fmtDate(x.due) : ""}</td><td class="mut">${x.sdate ? fmtDate(x.sdate) : ""}</td><td>${esc(x.so)}</td><td class="r">${esc(x.seq)}</td><td>${esc(x.cd)}</td><td class="mut">${esc(x.custName || x.cust)}</td></tr>`; }).join(""); }).join("")}
     </tbody></table></div>
     <p class="hint">미리 체크 기준: 공장·품목마다 납기일자가 빠른 줄부터 수주수량을 더해 추가 발주수량이 찰 때까지 고릅니다. 같은 품목의 1월납은 12월납이 쓴 줄 다음부터 이어지고, 다른 공장 줄은 체크하지 않습니다. 추가 발주 칸을 고치면 체크도 다시 계산됩니다.</p></section>`;
@@ -292,7 +292,7 @@ function ordSooXls() {
   const F = (o = {}) => ({ name: "맑은 고딕", sz: 10, ...o }), fill = (rgb) => ({ patternType: "solid", fgColor: { rgb } });
   const thin = { style: "thin", color: { rgb: "000000" } }, med = { style: "medium", color: { rgb: "808080" } };
   const NF = "#,##0", put = (ws, r, c, v, s) => { const a = XLSX.utils.encode_cell({ r, c }); ws[a] = { t: typeof v === "number" ? "n" : "s", v: v ?? "", s }; if (typeof v === "number") ws[a].z = NF; };
-  const ordTot = ORD.soo.filter(on).reduce((a, x) => { const rc = rec.get(x.key); return a + (rc && rc.last && rc.p.diff > 0 ? x.qty - rc.p.diff : x.qty); }, 0);
+  const ordTot = ORD.soo.filter(on).reduce((a, x) => a + x.qty, 0);
   // ① 수주 체크 — 처음 방식: 체크한 줄은 줄 전체 노란색, 글씨는 모두 검정·크게
   const hdr = ["체크", "No", "품목명", "발주할 수량", "수주수량", "메모", "납기일자", "수주일자", "수주번호", "수주순번", "거래처품목코드", "품목코드", "규격", "단위", "거래처코드", "거래처명"];
   const W = [8, 7, 32, 15, 13, 32, 13, 13, 20, 10, 18, 15, 13, 7, 12, 26];
@@ -305,15 +305,15 @@ function ordSooXls() {
   r++;
   for (const G of groups) {
     G.rows.forEach((x, i) => {
-      const c = on(x), rc = rec.get(x.key), part = c && rc && rc.last && rc.p.diff > 0 ? x.qty - rc.p.diff : 0;
-      const memo = c ? (part ? `이 줄은 ${fmtNum(part)}만 필요 (${fmtNum(x.qty - part)} 넘침)` : "") : rc ? "추천 해제함" : "";
-      const vals = [c ? "✔" : "", x.pos, x.name, c ? (part || x.qty) : null, x.qty, memo, x.due ? fmtDate(x.due) : "", x.sdate ? fmtDate(x.sdate) : "", x.so, x.seq, x.cd, x.item, x.spec, x.unit, x.cust, x.custName];
+      const c = on(x), rc = rec.get(x.key), over = c && rc && rc.last && rc.p.diff > 0 ? rc.p.diff : 0;
+      const memo = c ? (over ? `수주 그대로 발주 (추가 발주보다 ${fmtNum(over)} 많음)` : "") : rc ? "추천 해제함" : "";
+      const vals = [c ? "✔" : "", x.pos, x.name, c ? x.qty : null, x.qty, memo, x.due ? fmtDate(x.due) : "", x.sdate ? fmtDate(x.sdate) : "", x.so, x.seq, x.cd, x.item, x.spec, x.unit, x.cust, x.custName];
       vals.forEach((v, col) => {
         const st = { font: F({ sz: 11, color: { rgb: "000000" } }), border: { top: i === 0 ? grp : line, bottom: line, left: line, right: line }, alignment: { vertical: "center", horizontal: [0, 1, 9, 13].includes(col) ? "center" : typeof v === "number" ? "right" : "left" } };
         if (c) {
           st.fill = fill(YELLOW);
           if (col <= 4) st.font = F({ sz: col === 0 || col === 3 ? 13 : 11, bold: true, color: { rgb: "000000" } });
-          if (col === 5 && part) st.font = F({ sz: 11, bold: true, color: { rgb: "C00000" } });
+          if (col === 5 && over) st.font = F({ sz: 11, bold: true, color: { rgb: "C00000" } });
         }
         put(ws, r, col, v, st);
       });
