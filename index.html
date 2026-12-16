@@ -14,8 +14,8 @@
 <script src="js/run.js?v=26" defer></script>
 <script src="js/mailtext.js?v=8" defer></script>
 <script src="js/internal.js?v=1" defer></script>
-<script src="js/order.js?v=17" defer></script>
-<script src="js/ui.js?v=35" defer></script>
+<script src="js/order.js?v=18" defer></script>
+<script src="js/ui.js?v=36" defer></script>
 <style>
 :root{--bg:#f4f6fa;--card:#fff;--line:#e3e7ee;--txt:#1f2937;--mut:#6b7280;--pri:#2563eb;--pri2:#1d4ed8;--ok:#16a34a;--warn:#d97706;--err:#dc2626;--chip:#eef2ff}
 *{box-sizing:border-box}body{margin:0;font-family:'Aptos','Pretendard Variable',Pretendard,-apple-system,BlinkMacSystemFont,system-ui,'Segoe UI',Roboto,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;text-rendering:optimizeLegibility;letter-spacing:-0.01em;background:var(--bg);color:var(--txt);font-size:14px}
@@ -35,7 +35,7 @@ main{max-width:1100px;margin:20px auto;padding:0 16px;display:grid;grid-template
 button{border:0;border-radius:10px;padding:10px 14px;font-size:14px;cursor:pointer;background:#e5e7eb;color:var(--txt)}
 button.pri{background:var(--pri);color:#fff}button.pri:hover{background:var(--pri2)}button.ok{background:var(--ok);color:#fff}button.sm{padding:6px 10px;font-size:13px}
 .full{grid-column:1/-1}
-.ordDrops{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}@media(max-width:800px){.ordDrops{grid-template-columns:1fr}}
+.ordDrops{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.ordTbl small.wq{color:#1d4ed8;font-weight:700}@media(max-width:1100px){.ordDrops{grid-template-columns:1fr 1fr}}@media(max-width:800px){.ordDrops{grid-template-columns:1fr}}
 .ordSum{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:14px 0 8px;font-size:14px}.ordSum span{background:#eef2ff;border-radius:8px;padding:6px 10px}.ordSum button{margin-left:auto}
 .ordWrap{overflow:auto;max-height:60vh;border:1px solid var(--line);border-radius:8px}
 .ordTbl{margin:0;font-size:12.5px}.ordTbl th{position:sticky;top:0;background:#eef2f7;color:var(--txt);white-space:nowrap;text-align:center;padding:5px 6px}.ordTbl thead tr:nth-child(2) th{top:27px}
@@ -274,8 +274,9 @@ document.querySelectorAll("#tabs a").forEach(function(a){if(a.dataset.tab===t)a.
   <div class="drop" id="dropOrdList"><b>① 주간 선박리스트</b> 엑셀<small id="ordListName">아직 없음</small></div>
   <div class="drop" id="dropOrdErp"><b>② ERP 발주 미납</b> 파일 (.xls 그대로, 여러 개 가능)<small id="ordErpName">아직 없음 — ERP 발주 미납 조회에서 업체를 골라 엑셀로 저장한 파일 (KET면 태양단자 것도 같이)</small></div>
   <div class="drop" id="dropOrdSoo"><b>③ ERP 수주현황</b> (선택)<small id="ordSooName">아직 없음 — 수주발주 처리의 건 .xls. 넣으면 체크할 수주 No를 골라 줌</small></div>
+  <div class="drop" id="dropOrdWait"><b>④ ERP 출고 대기</b> (선택)<small id="ordWaitName">아직 없음 — ket 대기 .xls (출고 등록된 다음 선적분). 넣으면 그만큼 이미 확보된 걸로 보고 덜 발주</small></div>
  </div>
- <input type="file" id="ordList" accept=".xlsx,.xls" hidden><input type="file" id="ordErp" accept=".xlsx,.xls" multiple hidden><input type="file" id="ordSoo" accept=".xlsx,.xls" hidden>
+ <input type="file" id="ordList" accept=".xlsx,.xls" hidden><input type="file" id="ordErp" accept=".xlsx,.xls" multiple hidden><input type="file" id="ordSoo" accept=".xlsx,.xls" hidden><input type="file" id="ordWait" accept=".xlsx,.xls" hidden>
  <div class="btns"><button class="pri big" id="btnOrd">점검하기 ▶</button><label class="hint" style="align-self:center;margin:0"><input type="checkbox" id="ordOnlyShort" checked> 부족 품목만 보기</label><label class="ordUntil">📅 발주 기준: 선박리스트 ETD <input type="date" id="ordUntil"> 까지 <small id="ordUntilInfo">리스트를 넣으면 마지막 ETD로 잡혀요</small></label></div>
  <div id="ordOut"></div>
  <div class="hint">두 파일을 넣으면 바로 점검합니다. 품목(공장+M코드)마다 달별 필요량(ETD 월) · 기발주(ERP 납기월 — 엑셀에 있는 납기 달이 모두 열로 나옵니다) · 재고를 맞춰 모자라는 달에 <b>추가 발주</b> 수량을 추천합니다. 결과 아래 메일 목록에 업체로 보낼 <b>발주 잔량 일정 확인 메일</b>도 만들어집니다. ERP가 없는 PC에서도 됩니다.</div>
