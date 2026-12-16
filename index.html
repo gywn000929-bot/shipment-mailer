@@ -96,7 +96,7 @@ html:not(.me) .menuBox{grid-template-columns:minmax(260px,1fr)}
 .tabs a{padding:8px 14px;border-radius:8px;text-decoration:none;color:#1f2937;font-weight:600;font-size:14px;border:1px solid transparent}
 .tabs a:hover{background:#f1f5f9;border-color:#cbd5e1}
 .tabs a.on{background:#2E5C8A;color:#fff}
-html:not(.me) .tabs [data-me]{display:none}
+html:not(.me) .tabs [data-me],html:not(.me) #tabGuide [data-me]{display:none}
 header .btn.soloOnly{display:none}.menuCfg{border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:4px}
 .modeRow{display:flex;gap:10px;flex-wrap:wrap}
 .dropAll{position:fixed;inset:0;z-index:50;background:rgba(37,99,235,.12);border:4px dashed var(--pri);display:none;align-items:center;justify-content:center;font-size:22px;font-weight:bold;color:var(--pri2);pointer-events:none}.dropAll.on{display:flex}
@@ -319,6 +319,16 @@ document.querySelectorAll("#tabs a").forEach(function(a){if(a.dataset.tab===t)a.
 <section class="card full slim"><details><summary><b>받은 메일 파일 기록</b> <span class="hint" id="histCount"></span> <span class="hint">— 같은 메일을 두 번 만들면 알려 주는 데 씁니다 (이 PC에만 저장)</span></summary>
  <table id="histTbl"></table><div class="btns"><button class="sm" id="btnHistClear">기록 모두 지우기</button></div></details></section>
 <section class="card full slim" id="helpCard"><details id="helpDetails"><summary><b>사용법</b></summary>
+ <p><b>위쪽 탭 안내</b> — 탭을 누르면 그 화면으로 바로 갑니다. 한 주 순서는 보통 <b>주간 리스트 → 메일 작성기</b>, 입고가 오면 <b>입고 파일</b>입니다.</p>
+ <ul id="tabGuide">
+  <li><b>🏠 홈</b>: 모든 도구를 한곳에 모아 둔 첫 화면입니다. 탭에 없는 도구(KET 대기건, 출고 점검 등)도 여기서 찾습니다.</li>
+  <li><b>📮 메일 작성기</b>(지금 이 화면): 주간 리스트 엑셀이나 주문서 PDF를 끌어다 놓으면 업체별 출하 요청·주문서 메일(.eml)을 만듭니다. 메일은 직접 보내지 않고 초안까지만 만듭니다.</li>
+  <li><b>📋 주간 리스트</b>: 받은 요청 파일(F1·F2·F5)과 전산 Balance를 넣으면 "선박 및 에어리스트" 엑셀을 만듭니다. 다 만든 뒤 "이 리스트로 메일 만들기"를 누르면 메일 작성기로 넘어옵니다.</li>
+  <li><b>📥 입고 파일</b>: 업체가 입고수량을 적어 보낸 엑셀을 전산에 올리는 엑셀로 바꿉니다. 입고수량 칸이 빈 품목은 안 들어온 것으로 봅니다.</li>
+  <li><b>🧮 발주 점검</b>: ERP 발주 미납 엑셀(KET·경신)과 주간 선박리스트를 함께 넣으면 품목별로 필요 · 기발주 · 추가 발주(추천)를 보여 주고, 점검표·발주 목록 엑셀과 업체 확인 메일을 만듭니다.</li>
+  <li data-me><b>📝 수주 등록 확인</b>: 그날 올린 주문서 원본과 수주현황 엑셀을 넣으면 전산 수주 등록이 주문서와 맞는지(수량·품명·품목코드·공장) 확인할 곳만 골라 줍니다.</li>
+ </ul>
+ <p><b>메일 작성기 쓰는 순서</b></p>
  <ol>
   <li><b>처음 한 번</b>: 위쪽 <b>🔰 처음 확인</b>을 눌러 시험 메일이 내 PC의 Outlook에서 "보내기" 가능한 새 메일 창으로 열리는지 확인합니다. 안 열리면 화면이 알려 주는 대로 따라 하세요.</li>
   <li><b>리스트부터 만들 때</b>: <a href="list.html">주간 리스트 만들기</a> 화면에서 받은 요청 파일과 전산 Balance를 넣어 "선박 및 에어리스트" 엑셀을 만듭니다. 거기서 "이 리스트로 메일 만들기"를 누르면 이 화면으로 넘어옵니다.</li>
