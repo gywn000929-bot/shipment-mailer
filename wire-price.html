@@ -1,0 +1,54 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>전선 연동단가 계산</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<script src="js/xlsfix.js?v=1"></script>
+<link rel="stylesheet" href="css/base.css?v=3">
+<script src="js/wire-price.js?v=1" defer></script>
+<link rel="stylesheet" href="css/plain.css?v=5">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><link rel="stylesheet" href="css/font.css?v=1">
+<style>
+#wpCu{font-size:20px;font-weight:bold;width:140px;text-align:right}
+.wpNum{width:110px;text-align:right}
+tr.wpBad td{background:#fef2f2}tr.wpOut td{background:#fffbeb}
+.wpTbl{overflow:auto;max-height:70vh}
+</style></head><body>
+<header><h1>🧮 전선 연동단가 계산</h1><span class="hint">매월 내수동가 하나만 넣으면 품목별 당월 단가가 나옵니다</span><span class="sp"></span>
+<a class="btn" href="guide.html#wireprice" target="_blank" rel="noopener">📖 사용 안내</a><a class="btn" data-nav href="index.html">📮 메일 작성기</a></header>
+<main>
+<div class="full"><div class="steps"><span>1. 월 · 내수동가 넣기 (LME 공지 메일 첨부 동가표지)</span><span>2. 당월 단가 복사 또는 엑셀 받기</span><span>3. 명세서 단가 넣어 대조 (선택)</span></div></div>
+
+<section class="card full"><h2><span class="step">1</span> 이번 달 내수동가</h2>
+ <div class="row">
+  <label>적용 월 <input type="month" id="wpMonth"></label>
+  <label>내수동가(원/kg) <input id="wpCu" inputmode="numeric" placeholder="예: 18384"></label>
+  <span id="wpPrevInfo" class="hint"></span>
+ </div>
+ <div class="hint">김의정 부장님 매월 "LME 및 환율공지" 메일 첨부 <b>동가표지_양식</b>의 <b>내수동가</b>를 그대로 넣으세요. (12월 = 18,384) 단가는 전월(M-1) 동가로 정해집니다.</div>
+ <details style="margin-top:8px"><summary>동가표지가 없을 때: LME · 환율로 직접 계산</summary>
+  <div class="row">
+   <label>LME 평균($/t) <input id="wpLme" class="wpNum" placeholder="13,165.88"></label>
+   <label>환율 TT/S 평균 <input id="wpTts" class="wpNum" placeholder="1,353.69"></label>
+   <label>프리미엄 <input id="wpPrem" class="wpNum" value="415"></label>
+   <button class="sm" id="wpLmeBtn">계산해서 넣기</button>
+  </div>
+  <div id="wpLmeOut" class="hint">내수동가 = (LME 평균 + 프리미엄) × TT/S 평균 ÷ 1000, 반올림. 프리미엄 415는 2026년 기준(1월 공지 160→415).</div>
+ </details>
+</section>
+
+<section class="card full"><h2><span class="step">2</span> 품목별 당월 단가</h2>
+ <div id="wpSum" class="box"></div>
+ <div class="row"><button class="sm pri" id="wpCopy">📋 당월 단가 복사</button><button class="sm" id="wpXlsx">⬇ 엑셀 받기</button><span id="wpCopyMsg" class="hint"></span></div>
+ <div class="wpTbl"><table class="grid"><thead><tr><th>No</th><th>업체</th><th>품명</th><th>규격</th><th>비고</th><th>방식</th><th>전월 단가</th><th>당월 단가</th><th>차이</th><th>명세서 단가</th><th>확인</th><th></th></tr></thead>
+ <tbody id="wpBody"></tbody></table></div>
+ <div class="hint">공식형(LS·BIT E&amp;M): 기준단가 + (내수동가 − 기준동가 7,000) × 동량 ÷ 1000 + 주석량 × 주석가 ÷ 1000, 소수 첫째 자리.<br>구간형(명보): 내수동가가 들어가는 100원 구간 단가, 원 단위 반올림. 명세서 단가를 넣으면 다를 때 빨간 줄로 보여 주고 어느 구간 값인지 알려 줍니다.</div>
+ <div class="row"><button class="sm" id="wpClearStmt">명세서 단가 지우기</button></div>
+</section>
+
+<section class="card full"><h2><span class="step">3</span> 품목 목록 관리</h2>
+ <div class="drop" id="wpDrop"><b>업체 단가표 엑셀 넣기</b> (예: 2026년 12월 내수동가 18,384_대아홀딩스.xlsx, 명보연동단가표.xlsx)<small>동량·기준단가 열이 있는 표(LS식)나 15,700~15,799 같은 동가 구간이 있는 표(명보식)를 읽어 품목을 채웁니다</small></div>
+ <input type="file" id="wpFiles" accept=".xlsx,.xls" multiple hidden>
+ <div class="row"><label><input type="checkbox" id="wpImpReplace" checked> 같은 업체 품목은 새 표로 바꾸기</label><button class="sm" id="wpAdd">+ 품목 직접 추가</button><button class="sm" id="wpReset">품목 목록 비우기</button></div>
+ <div id="wpImpMsg" class="hint"></div>
+ <div class="hint">품목 목록과 월별 동가는 이 PC 브라우저에만 저장됩니다. 업체가 기준단가나 구간표를 바꿔 보내면 그 파일만 다시 넣으면 됩니다.</div>
+</section>
+</main></body></html>
