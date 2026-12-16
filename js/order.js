@@ -270,8 +270,9 @@ function ordSooXls() {
     const part = c && rc && rc.last && rc.p.diff > 0 ? x.qty - rc.p.diff : 0;
     aoa.push([c ? "✔" : "", x.pos, x.cust, x.custName, x.item, x.name, x.spec, x.unit, c ? (part || x.qty) : null, x.qty, part ? `이 줄은 ${fmtNum(part)}만 필요 (${fmtNum(x.qty - part)} 넘침)` : "", first && cnt.get(k) ? cnt.get(k) : null, x.sdate ? fmtDate(x.sdate) : "", x.due ? fmtDate(x.due) : "", x.so, x.seq, x.cd]);
   }
-  const ws = XLSX.utils.aoa_to_sheet(aoa); styleSheet(ws, aoa.length, hdr.length, 8);
-  for (let i = 1; i < aoa.length; i++) if (aoa[i][0]) for (let c = 0; c < hdr.length; c++) { const a = XLSX.utils.encode_cell({ r: i, c }); if (ws[a]) ws[a].s = { ...ws[a].s, fill: { patternType: "solid", fgColor: { rgb: YELLOW } } }; }
+  const ws = XLSX.utils.aoa_to_sheet(aoa); styleSheet(ws, aoa.length, hdr.length, null);
+  // 체크 줄은 체크 칸·발주할 수량 칸만 연한 노랑 + 굵게 (줄 전체를 칠하면 눈이 아픔)
+  for (let i = 1; i < aoa.length; i++) if (aoa[i][0]) for (const c of [0, 8]) { const a = XLSX.utils.encode_cell({ r: i, c }); if (ws[a]) ws[a].s = { ...ws[a].s, font: { ...(ws[a].s && ws[a].s.font), bold: true }, fill: { patternType: "solid", fgColor: { rgb: "FFF2CC" } } }; }
   ws["!autofilter"] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: aoa.length - 1, c: hdr.length - 1 } }) };
   XLSX.utils.book_append_sheet(wb, ws, "수주 체크");
   return wb;
