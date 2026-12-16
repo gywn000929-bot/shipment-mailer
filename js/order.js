@@ -249,12 +249,13 @@ function ordPickHtml() {
     <div class="sooSumm"><b>품목별 클릭 수</b>${need.map((G) => { const s = gSum(G); return `<a href="#soo-g-${esc(G.rows[0].pos)}" class="sooCnt"><b>${esc(G.name)}</b> ${s.n}개 <small>${esc(ordNoRange(s.c.map((x) => x.pos)))}</small></a>`; }).join("") || '<span class="hint" style="margin:0">체크할 줄이 없습니다</span>'}</div>
     ${bad.length ? `<div class="ordVia">⚠ 수주가 모자라거나 없는 품목: ${bad.map((p) => `${esc(p.ename)} (${esc(p.r.fac)} ${monthLabel(p.m)} ${fmtNum(p.q)}) — ${esc(ordPickNote(p))}`).join(" · ")}</div>` : ""}
     <label class="hint" style="display:block;margin:6px 0"><input type="checkbox" id="sooOnly"${onlyNeed ? " checked" : ""}> 체크할 품목만 보기</label>
-    <div class="ordWrap" style="max-height:70vh"><table class="ordTbl sooTbl"><thead><tr><th>체크</th><th>No</th><th>거래처명</th><th>품목명△</th><th>규격</th><th>수주수량</th><th>수주일자</th><th>납기일자△</th><th>수주번호</th><th>순번</th><th>거래처품목코드</th><th>누계 / 메모</th></tr></thead><tbody>
+    <div class="ordWrap" style="max-height:70vh"><table class="ordTbl sooTbl"><thead><tr><th>체크</th><th>No</th><th>거래처명</th><th>품목명△</th><th>규격</th><th class="sooP">발주할 수량</th><th>수주수량</th><th>메모</th><th>수주일자</th><th>납기일자△</th><th>수주번호</th><th>순번</th><th>거래처품목코드</th></tr></thead><tbody>
     ${groups.map((G) => { const s = gSum(G); if (onlyNeed && !s.n) return ""; let cum = 0; const notes = pNote(G);
       return `<tr class="sooGh${s.n ? "" : " zero"}" id="soo-g-${esc(G.rows[0].pos)}"><td colspan="12"><b>${esc(G.name) || "(품목명 없음)"}</b> — ${s.n ? `<span class="sooN">✔ ${s.n}개 체크</span> ${esc(ordNoRange(s.c.map((x) => x.pos)))} · 합계 ${fmtNum(s.q)}` : '<span class="mut">체크 없음</span>'}${notes.length ? ` <span class="mut">· ${esc(notes.join(" / "))}</span>` : ""}</td></tr>` +
         G.rows.map((x) => { const c = on(x), rc = rec.get(x.key); if (c) cum += x.qty; const part = c && rc && rc.last && rc.p.diff > 0 ? x.qty - rc.p.diff : 0;
-          return `<tr class="${c ? "sooOn" : ""}"><td style="text-align:center"><input type="checkbox" data-sk="${esc(x.key)}"${c ? " checked" : ""}></td><td class="n">${x.pos}</td><td>${esc(x.custName || x.cust)}</td><td class="nm">${esc(x.name)}</td><td class="mut">${esc(x.spec)}</td><td class="n">${fmtNum(x.qty)}</td><td>${x.sdate ? fmtDate(x.sdate) : ""}</td><td><b>${x.due ? fmtDate(x.due) : ""}</b></td><td>${esc(x.so)}</td><td class="n">${esc(x.seq)}</td><td>${esc(x.cd)}</td>
-            <td class="mut">${c ? `누계 ${fmtNum(cum)}${part ? ` <b class="sooOver">이 줄은 ${fmtNum(part)}만 필요</b>` : ""}${!rc ? " (직접 체크)" : ""}` : rc ? "추천 해제함" : ""}</td></tr>`; }).join(""); }).join("")}
+          return `<tr class="${c ? "sooOn" : ""}"><td style="text-align:center"><input type="checkbox" data-sk="${esc(x.key)}"${c ? " checked" : ""}></td><td class="n">${x.pos}</td><td>${esc(x.custName || x.cust)}</td><td class="nm">${esc(x.name)}</td><td class="mut">${esc(x.spec)}</td><td class="n sooP">${c ? fmtNum(part || x.qty) : ""}</td><td class="n">${fmtNum(x.qty)}</td>
+            <td class="mut">${c ? `${part ? `<b class="sooOver">이 줄은 ${fmtNum(part)}만 필요</b> · ` : ""}누계 ${fmtNum(cum)}${!rc ? " (직접 체크)" : ""}` : rc ? "추천 해제함" : ""}</td>
+            <td>${x.sdate ? fmtDate(x.sdate) : ""}</td><td><b>${x.due ? fmtDate(x.due) : ""}</b></td><td>${esc(x.so)}</td><td class="n">${esc(x.seq)}</td><td>${esc(x.cd)}</td></tr>`; }).join(""); }).join("")}
     </tbody></table></div>
     <div class="hint">미리 체크 = 공장·품목마다 납기일자 빠른 줄부터 수주수량을 더해 추가 발주수량이 찰 때까지. 같은 품목의 1월납은 12월납이 쓴 줄 다음부터 이어집니다. 다른 공장(예: F5) 줄은 체크하지 않습니다. 추가 발주 칸을 고치면 체크도 다시 계산됩니다.</div></details>`;
 }
@@ -262,14 +263,14 @@ function ordPickHtml() {
 function ordSooXls() {
   const { rec, on } = ordSooState(), wb = XLSX.utils.book_new();
   const cnt = new Map(); for (const x of ORD.soo) if (on(x)) cnt.set(x.name.toUpperCase(), (cnt.get(x.name.toUpperCase()) || 0) + 1);
-  const hdr = ["체크", "No", "거래처코드", "거래처명", "품목코드", "품목명", "규격", "단위", "수주수량", "수주일자", "납기일자", "수주번호", "수주순번", "거래처품목코드", "이 품목 체크 수", "메모"];
+  const hdr = ["체크", "No", "거래처코드", "거래처명", "품목코드", "품목명", "규격", "단위", "발주할 수량", "수주수량", "메모", "이 품목 체크 수", "수주일자", "납기일자", "수주번호", "수주순번", "거래처품목코드"];
   const seen = new Set(), aoa = [hdr];
   for (const x of ORD.soo) {
     const k = x.name.toUpperCase(), first = !seen.has(k); seen.add(k); const rc = rec.get(x.key), c = on(x);
-    const part = c && rc && rc.last && rc.p.diff > 0 ? `이 줄은 ${x.qty - rc.p.diff}만 필요` : "";
-    aoa.push([c ? "✔" : "", x.pos, x.cust, x.custName, x.item, x.name, x.spec, x.unit, x.qty, x.sdate ? fmtDate(x.sdate) : "", x.due ? fmtDate(x.due) : "", x.so, x.seq, x.cd, first && cnt.get(k) ? cnt.get(k) : null, part]);
+    const part = c && rc && rc.last && rc.p.diff > 0 ? x.qty - rc.p.diff : 0;
+    aoa.push([c ? "✔" : "", x.pos, x.cust, x.custName, x.item, x.name, x.spec, x.unit, c ? (part || x.qty) : null, x.qty, part ? `이 줄은 ${fmtNum(part)}만 필요 (${fmtNum(x.qty - part)} 넘침)` : "", first && cnt.get(k) ? cnt.get(k) : null, x.sdate ? fmtDate(x.sdate) : "", x.due ? fmtDate(x.due) : "", x.so, x.seq, x.cd]);
   }
-  const ws = XLSX.utils.aoa_to_sheet(aoa); styleSheet(ws, aoa.length, hdr.length, null);
+  const ws = XLSX.utils.aoa_to_sheet(aoa); styleSheet(ws, aoa.length, hdr.length, 8);
   for (let i = 1; i < aoa.length; i++) if (aoa[i][0]) for (let c = 0; c < hdr.length; c++) { const a = XLSX.utils.encode_cell({ r: i, c }); if (ws[a]) ws[a].s = { ...ws[a].s, fill: { patternType: "solid", fgColor: { rgb: YELLOW } } }; }
   ws["!autofilter"] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: aoa.length - 1, c: hdr.length - 1 } }) };
   XLSX.utils.book_append_sheet(wb, ws, "수주 체크");
@@ -317,7 +318,7 @@ function ordDownload() {
   const ms = ORD.months, wb = XLSX.utils.book_new(), etdH = ORD.rows[0] ? ORD.rows[0].etd.map((x) => "ETD " + fmtCellDate(x.d).toUpperCase()) : [];
   const hdr = ["Fac", "ITEM CD", "MAKER", "ITEM NM", ...etdH, "SUM", "BALANCE", "STOCK", "B-R", ...ms.map((m) => "기발주 " + monthLabel(m)), "이후 납기", ...ms.map((m) => "추가 발주 " + monthLabel(m))];
   const aoa = [hdr, ...ORD.rows.map((r) => [r.fac, r.cd, r.maker, r.name, ...r.etd.map((x) => x.q || null), r.sum, r.bal, r.stock || null, r.br, ...ms.map((m) => r.sup[m] || null), r.later || null, ...ms.map((m) => ordQty(r, m) || null)])];
-  const ws = XLSX.utils.aoa_to_sheet(aoa); styleSheet(ws, aoa.length, hdr.length, null);
+  const ws = XLSX.utils.aoa_to_sheet(aoa); styleSheet(ws, aoa.length, hdr.length, 8);
   for (let i = 1; i < aoa.length; i++) if (ms.some((m) => ordQty(ORD.rows[i - 1], m) > 0)) for (let c = hdr.length - ms.length; c < hdr.length; c++) { const a = XLSX.utils.encode_cell({ r: i, c }); if (ws[a]) ws[a].s = { ...ws[a].s, fill: { fgColor: { rgb: YELLOW } } }; }
   XLSX.utils.book_append_sheet(wb, ws, "발주 점검");
   // 공장·납기월별 추가 발주 목록 (ERP 입력용)
