@@ -75,6 +75,7 @@
     if (nBad) s += ' · <span class="warn"><b>명세서와 다른 단가 ' + nBad + '개</b></span>';
     if (nOut) s += ' · <span class="warn">구간표 밖 ' + nOut + '개 (업체에 새 구간표 요청)</span>';
     $('wpSum').innerHTML = s;
+    if (window.WirePrice && typeof window.WirePrice.onChange === 'function') { try { window.WirePrice.onChange(); } catch (e) { console.error(e); } }
   }
   function hintBand(it, sv) { // 명세서 단가가 어느 구간 값인지
     var b = it.bands || [];
@@ -260,6 +261,7 @@
     drop.addEventListener('dragleave', function () { drop.classList.remove('over'); });
     drop.addEventListener('drop', function (e) { e.preventDefault(); drop.classList.remove('over'); Array.prototype.forEach.call(e.dataTransfer.files, readFile); });
   }
-  window.WirePrice = { priceOf: priceOf, cuFromLme: cuFromLme, parseFormula: parseFormula, parseBands: parseBands };
+  window.WirePrice = { priceOf: priceOf, cuFromLme: cuFromLme, parseFormula: parseFormula, parseBands: parseBands,
+    state: function () { return st; }, save: save, keyOf: keyOf, month: curMonth, cu: curCu, roundTo: roundTo, fmt: fmt, esc: esc, num: num, onChange: (window.WirePrice || {}).onChange };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
