@@ -11,10 +11,13 @@
       - 수량 칸이 "84000미정"처럼 숫자+글자면 요청 수량은 숫자, 입고수량은 비워 두고 경고한다.
       - 맨 아래 합계 줄(코드 없음)과 머리글 줄은 건너뛴다.
       - ①이 있으면 품목별 예상 ↔ JST 출하를 대조하고, 공장은 주간 리스트에서 그 품목이 있는 공장으로 넣는다(공장 고르는 칸을 숨김).
-     리스트에 없거나 여러 공장에 있는 품목만 F2로 넣고 경고한다. ①이 없을 때만 공장을 고른다.
+     리스트에 없거나 여러 공장에 있는 품목만 F2로 넣고, 입고 목록 표에서 공장을 고르게 한다(노란 칸).
+     리스트에 없는 품목은 예전에 발주해 들어오는 「이전 발주분」으로 보고, 고른 공장을 JST CODE별로 이 PC에 기억해 다음에 쓴다.
+     ①이 없을 때만 위에서 공장을 고른다.
    코드표: js/jst_codes.js (jst_코드.xlsx). 화면에서 새 코드표 엑셀을 넣으면 이 PC(localStorage)가 기억해 먼저 쓴다. */
 "use strict";
 const LS_JST = "inb_jst_codes_v1";
+const LS_JST_FAC = "inb_jst_fac_v1";   // 주간 리스트에 없는 품목(이전 발주분)에 마지막으로 고른 공장: JST CODE → F1/F2/F5
 const JST = { fc: null, paste: null };   // fc: 주간 리스트에서 읽은 JST 품목, paste: 마지막으로 붙여넣은 출하 리스트
 
 function jstCodes() { const saved = store.get(LS_JST, null); return saved && saved.map ? saved.map : JST_CODES; }
@@ -143,8 +146,8 @@ function jstVendor() { return (typeof matchAlias === "function" && matchAlias("J
 function addJstPaste() {
   const { date, rows } = parseJstPaste($("jstPaste").value);
   if (!rows.length) { toast("JST CODE(8자리 숫자)로 시작하는 줄을 찾지 못했습니다. 메일의 표를 CODE부터 수량까지 복사해 붙여넣어 주세요."); return; }
-  const map = jstCodes(), facSel = $("jstFac").value, miss = [], noCd = [], tbd = [], multi = [], notIn = [];
-  const fcFac = {};
+  const map = jstCodes(), facSel = $("jstFac").value, miss = [], noCd = [], tbd = [], multi = [];
+  const fcFac = {}, facMemo = store.get(LS_JST_FAC, {}), olds = [];
   if (JST.fc) for (const it of JST.fc.items) (fcFac[it.code] = fcFac[it.code] || []).push(it);   // JST CODE → 주간 리스트의 [{fac, cd}]
   const out = rows.map((r) => {
     const hit = map[jstKey(r.code)], inList = (fcFac[jstKey(r.code)] || []).filter((x) => x.fac);
@@ -153,8 +156,9 @@ function addJstPaste() {
     if (r.tbd) tbd.push(`${r.code} ${r.name} (${r.raw})`);
     const fs = [...new Set(inList.map((x) => x.fac))];
     if (fs.length > 1) multi.push(`${hit[1]}: ${inList.map((x) => `${x.fac} ${x.cd}`).join(", ")}`);
-    if (JST.fc && cd && !fs.length) notIn.push(hit[1] || r.name);
-    return { fac: fs.length === 1 ? fs[0] : facSel, cd, maker: "JST", nm: hit ? hit[1] || r.name : r.name, req: r.qty, recv: r.tbd ? null : r.qty, jst: r.code };
+    const k = jstKey(r.code), memo = facMemo[k], old = !!JST.fc && !fs.length;
+    if (old) olds.push(`${hit ? hit[1] || r.name : r.name}${memo ? ` (지난번 고른 ${memo})` : ""}`);
+    return { fac: fs.length === 1 ? fs[0] : (old && memo) || facSel, cd, maker: "JST", nm: hit ? hit[1] || r.name : r.name, req: r.qty, recv: r.tbd ? null : r.qty, jst: k, pick: !!JST.fc && fs.length !== 1, old };
   });
   JST.paste = rows;
   const vendor = jstVendor(), etd = date || ($("inDate").value || fmtDate(new Date())).replace(/-/g, ".");
@@ -163,7 +167,7 @@ function addJstPaste() {
            noCd.length && `코드표에 M코드가 비어 있는 CODE: ${noCd.join(", ")}`,
            tbd.length && `수량 미정: ${tbd.join(", ")} → 입고수량 칸을 비워 두었습니다. 확정 수량을 적어 주세요`,
            multi.length && `주간 리스트에서 여러 공장에 있는 품목은 ${facSel}로 넣었습니다(맞는지 확인): ${multi.join(", ")}`,
-           notIn.length && `주간 리스트에 없는 품목은 ${facSel}로 넣었습니다(맞는지 확인): ${notIn.join(", ")}`].filter(Boolean) });
+           olds.length && `주간 리스트에 없는 품목(이전 발주분) ${olds.length}개: ${olds.join(", ")} → 그대로 입고합니다. 아래 표의 노란 공장 칸이 맞는지 확인하세요(고른 공장은 이 PC가 품목별로 기억)`].filter(Boolean) });
   const total = out.reduce((s, r) => s + (r.recv || 0), 0), tbdSum = out.filter((r) => r.recv == null).reduce((s, r) => s + r.req, 0);
   $("jstMsg").innerHTML = `<b>${out.length}줄</b> 넣음 · 확정 합계 ${fmtNum(total)}${tbdSum ? ` (미정 ${fmtNum(tbdSum)} 별도)` : ""} · 공장 ${JST.fc ? "주간 리스트 기준" : esc(facSel)} · 업체 ${esc(vendor)}${miss.length + noCd.length ? ` · <span class="warn">M코드 못 찾음 ${miss.length + noCd.length}</span>` : ""}${tbd.length ? ` · <span class="warn">미정 ${tbd.length}</span>` : ""} — 아래 목록에서 확인하고 받기`;
   renderInbound(); renderJst();
@@ -179,8 +183,9 @@ function jstRows() {
   if (!JST.fc) return null;
   const h = +$("jstH").value, mode = $("jstBoxMode").value, fc = jstForecast(JST.fc, h, mode), sh = JST.paste ? jstShipped() : null;
   const rows = fc.filter((g) => g.need > 0 || (sh && sh[g.code]));
-  if (sh) for (const [k, s] of Object.entries(sh)) if (!rows.some((g) => g.code === k)) rows.push({ code: s.code, cd: s.cd, nm: s.nm, facs: [], air: 0, shipQ: 0, need: 0, stock: null, bal: null, sug: 0, shortLabel: "", note: "주간 리스트에 없음" });
-  if (sh) rows.forEach((g) => { const s = sh[g.code]; g.jst = s ? s.qty : 0; g.jstTbd = s ? s.tbd : false; g.diff = g.jst - g.sug; });
+  const inList = new Set(JST.fc.items.map((it) => it.code));
+  if (sh) for (const [k, s] of Object.entries(sh)) if (!rows.some((g) => g.code === k)) rows.push({ code: s.code, cd: s.cd, nm: s.nm, facs: [], air: 0, shipQ: 0, need: 0, stock: null, bal: null, sug: 0, shortLabel: inList.has(k) ? "" : "이전 발주", old: !inList.has(k), note: inList.has(k) ? "이번 범위에 수요 없음" : "주간 리스트에 없음 — 이전 발주분이면 그대로 입고" });
+  if (sh) rows.forEach((g) => { const s = sh[g.code]; g.jst = s ? s.qty : 0; g.jstTbd = s ? s.tbd : false; g.diff = g.old ? 0 : g.jst - g.sug; });
   return { h, mode, rows, sh };
 }
 function jstBestH() {   // 붙여넣은 JST 리스트와 가장 가까운 범위
@@ -188,7 +193,8 @@ function jstBestH() {   // 붙여넣은 JST 리스트와 가장 가까운 범위
   const sh = jstShipped(), mode = $("jstBoxMode").value; let best = null;
   for (let h = 0; h <= JST.fc.etds.length; h++) {
     const fc = jstForecast(JST.fc, h, mode), keys = new Set([...fc.filter((g) => g.need > 0).map((g) => g.code), ...Object.keys(sh)]);
-    let err = 0; for (const k of keys) { const g = fc.find((x) => x.code === k); err += Math.abs(((sh[k] || {}).qty || 0) - (g ? g.sug : 0)); }
+    const inList = new Set(JST.fc.items.map((it) => it.code));
+    let err = 0; for (const k of keys) { if (!inList.has(k)) continue; const g = fc.find((x) => x.code === k); err += Math.abs(((sh[k] || {}).qty || 0) - (g ? g.sug : 0)); }
     if (!best || err < best.err) best = { h, err };
   }
   return best;
@@ -206,12 +212,12 @@ function renderJst() {
   const line = (g) => [td(esc(g.shortLabel)), D && td(esc(g.code || "")), D && td(esc(g.cd)), td(esc(g.nm || "")), td(esc((g.facs || []).join("·"))),
     ...(D ? [fmtNum(g.air), fmtNum(g.shipQ), g.stock == null ? "" : fmtNum(g.stock) || 0, g.bal == null ? "-" : fmtNum(g.bal) || 0, fmtNum(g.need), g.unit ? `${fmtNum(g.unit)}×${g.boxes}` : ""].map((v) => td(v, 1)) : []),
     td(`<b>${fmtNum(g.sug)}</b>`, 1), sh && td(`${fmtNum(g.jst)}${g.jstTbd ? " (미정)" : ""}`, 1), sh && td(g.diff ? (g.diff > 0 ? "+" : "") + fmtNum(g.diff) : "", 1), `<td class="hint">${esc(g.note || "")}</td>`].filter(Boolean).join("");
-  const nDiff = sh ? rows.filter((g) => g.diff).length : 0;
+  const nDiff = sh ? rows.filter((g) => g.diff).length : 0, nOld = rows.filter((g) => g.old).length;
   box.innerHTML = (best && best.h !== R.h ? `<div class="hint warn">붙여넣은 JST 출하와 가장 비슷한 범위: <b>${best.h ? `AIR + ${best.h}주 (~${esc(fc.etds[best.h - 1])})` : "AIR만"}</b> <button class="sm" id="btnJstBest">그 범위로 보기</button></div>` : "")
     + `<table class="intbl"><tr>${head.join("")}</tr>`
-    + rows.map((g) => `<tr class="${sh && g.diff ? "chg" : ""}">${line(g)}</tr>`).join("")
+    + rows.map((g) => `<tr class="${sh && g.diff ? "chg" : g.old ? "old" : ""}">${line(g)}</tr>`).join("")
     + `<tr><th colspan="${D ? 4 : 2}">합계 ${rows.length}품목</th><th></th>${D ? `<th colspan="4"></th><th${R_}>${fmtNum(tot("need"))}</th><th></th>` : ""}<th${R_}>${fmtNum(tot("sug"))}</th>${sh ? `<th${R_}>${fmtNum(tot("jst"))}</th><th></th>` : ""}<th></th></tr></table>`
-    + `<div class="hint">${sh ? (nDiff ? `노란 줄 ${nDiff}개 = 예상과 JST 출하가 다른 품목 (차이 + = JST가 더 보냄, − = 덜 보냄)` : "예상과 JST 출하가 모두 같습니다") : "JST 메일 표를 위에 붙여넣고 「입고 목록에 넣기」를 누르면 JST 출하와 나란히 비교합니다."}</div>`
+    + `<div class="hint">${sh ? (nDiff ? `노란 줄 ${nDiff}개 = 예상과 JST 출하가 다른 품목 (차이 + = JST가 더 보냄, − = 덜 보냄)` : "예상과 JST 출하가 모두 같습니다") + (nOld ? ` · 파란 줄 ${nOld}개 = 주간 리스트에 없는 이전 발주분(차이로 세지 않음)` : "") : "JST 메일 표를 위에 붙여넣고 「입고 목록에 넣기」를 누르면 JST 출하와 나란히 비교합니다."}</div>`
     + `<div class="hint">${esc(fc.file)} · JST 품목 ${fc.items.length}줄 · 선박 ETD ${esc(fc.etds.join(", ") || "없음")}${fc.viaName.length ? ` · 품명으로 찾은 줄 ${fc.viaName.length}개: ${esc(fc.viaName.join(", "))}` : ""}</div>`;
   const b = $("btnJstBest"); if (b) b.onclick = () => { $("jstH").value = String(best.h); renderJst(); };
 }

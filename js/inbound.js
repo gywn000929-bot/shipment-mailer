@@ -114,7 +114,7 @@ function renderInbound() {
        <span class="subj">${esc(it.file)} · ${esc(it.etd)} · ${it.rows.length}줄${diff ? ` · <b class="warn">요청과 다른 줄 ${diff}</b>` : ""}${empty ? ` · 빈칸 ${empty}` : ""}</span>
        <button class="sm" data-act="fill" title="입고수량이 빈 줄을 요청 수량으로 채웁니다">빈칸을 요청 수량대로</button><button class="sm" data-act="toggle">${it.open ? "접기" : "수량 보기·고치기"}</button><button class="sm pri" data-act="dl">📥 받기</button><button class="sm" data-act="del" title="목록에서 빼기">✕</button></div>
        ${prob.length ? `<div class="meta"><span class="warn">⚠ ${esc(prob.join(" · "))}</span></div>` : ""}${(it.note || []).map((n) => `<div class="meta"><span class="warn">⚠ ${esc(n)}</span></div>`).join("")}
-       ${it.open ? `<table class="intbl"><tr><th>Fac</th><th>ITEM CD</th><th>MAKER</th><th>ITEM NM</th><th style="text-align:right">요청</th><th>입고수량</th></tr>${it.rows.map((r, i) => `<tr class="${r.recv != null && r.recv !== r.req ? "chg" : ""}"><td>${esc(r.fac)}</td><td>${esc(r.cd)}</td><td>${esc(r.maker)}</td><td>${esc(r.nm)}</td><td style="text-align:right">${fmtNum(r.req)}</td><td><input type="text" data-row="${i}" value="${r.recv == null ? "" : r.recv}" style="width:110px;text-align:right"></td></tr>`).join("")}</table>` : ""}`;
+       ${it.open ? `<table class="intbl"><tr><th>Fac</th><th>ITEM CD</th><th>MAKER</th><th>ITEM NM</th><th style="text-align:right">요청</th><th>입고수량</th></tr>${it.rows.map((r, i) => `<tr class="${r.recv != null && r.recv !== r.req ? "chg" : ""}"><td>${r.pick ? `<select data-fac="${i}" class="facPick" title="주간 리스트에서 공장을 정하지 못한 품목 — 맞는 공장을 고르세요">${[...new Set([...Object.keys(facCodes()), r.fac])].map((f) => `<option ${f === r.fac ? "selected" : ""}>${esc(f)}</option>`).join("")}</select>` : esc(r.fac)}</td><td>${esc(r.cd)}</td><td>${esc(r.maker)}</td><td>${esc(r.nm)}${r.old ? ' <span class="tag">이전 발주분</span>' : ""}</td><td style="text-align:right">${fmtNum(r.req)}</td><td><input type="text" data-row="${i}" value="${r.recv == null ? "" : r.recv}" style="width:110px;text-align:right"></td></tr>`).join("")}</table>` : ""}`;
     box.appendChild(d);
   }
 }
@@ -128,6 +128,7 @@ function bindInbound() {
     const t = e.target, it = find(t); if (!it) return;
     if (t.dataset.act === "vendor") { it.vendor = t.value; it.code = codeOf(it.vendor); renderInbound(); }
     else if (t.dataset.act === "code") { it.code = t.value.trim(); if (it.vendor && it.code && !(CONFIG.vendors[it.vendor] || {}).code) { const s = store.get(LS_CODES, {}); s[it.vendor] = it.code; store.set(LS_CODES, s); } renderInbound(); }
+    else if (t.dataset.fac != null) { const r = it.rows[+t.dataset.fac]; r.fac = t.value; if (r.jst && r.old && typeof LS_JST_FAC !== "undefined") { const m = store.get(LS_JST_FAC, {}); m[r.jst] = r.fac; store.set(LS_JST_FAC, m); } renderInbound(); }
     else if (t.dataset.row != null) { const r = it.rows[+t.dataset.row], v = t.value.replace(/,/g, "").trim(); r.recv = v === "" ? null : toNum(v); t.closest("tr").classList.toggle("chg", r.recv != null && r.recv !== r.req); syncReplies(); $("inSync").innerHTML = syncInfo(); }
   });
   $("inItems").addEventListener("click", (e) => {
