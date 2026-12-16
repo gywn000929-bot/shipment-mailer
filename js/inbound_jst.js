@@ -200,13 +200,19 @@ function renderJst() {
   const { rows, sh } = R, fc = JST.fc;
   const tot = (k) => rows.reduce((s, g) => s + (g[k] || 0), 0);
   const best = jstBestH();
-  box.innerHTML = `<div class="hint">${esc(fc.file)} · 시트 ${esc(fc.sheets.join(", "))} · JST 품목 ${fc.items.length}줄 · 선박 ETD ${esc(fc.etds.join(", ") || "없음")}</div>`
-    + (fc.viaName.length ? `<div class="hint">코드표와 M코드가 달라 품명으로 찾은 줄 ${fc.viaName.length}개: ${esc(fc.viaName.join(", "))}</div>` : "")
-    + (best && best.h !== R.h ? `<div class="hint warn">붙여넣은 JST 출하와 가장 비슷한 범위: <b>${best.h ? `AIR + ${best.h}주 (~${esc(fc.etds[best.h - 1])})` : "AIR만"}</b> <button class="sm" id="btnJstBest">그 범위로 보기</button></div>` : "")
-    + `<table class="intbl"><tr><th>부족일정</th><th>CODE</th><th>ITEM CD</th><th>ITEM NM</th><th>Fac</th><th style="text-align:right">AIR</th><th style="text-align:right">선박</th><th style="text-align:right">STOCK</th><th style="text-align:right">BALANCE</th><th style="text-align:right">필요</th><th style="text-align:right">박스</th><th style="text-align:right">예상 출하</th>${sh ? `<th style="text-align:right">JST 출하</th><th style="text-align:right">차이</th>` : ""}<th>메모</th></tr>`
-    + rows.map((g) => `<tr class="${sh && g.diff ? "chg" : ""}"><td>${esc(g.shortLabel)}</td><td>${esc(g.code || "")}</td><td>${esc(g.cd)}</td><td>${esc(g.nm || "")}</td><td>${esc((g.facs || []).join("·"))}</td><td style="text-align:right">${fmtNum(g.air)}</td><td style="text-align:right">${fmtNum(g.shipQ)}</td><td style="text-align:right">${g.stock == null ? "" : fmtNum(g.stock) || 0}</td><td style="text-align:right">${g.bal == null ? "-" : fmtNum(g.bal) || 0}</td><td style="text-align:right">${fmtNum(g.need)}</td><td style="text-align:right">${g.unit ? `${fmtNum(g.unit)}×${g.boxes}` : ""}</td><td style="text-align:right"><b>${fmtNum(g.sug)}</b></td>${sh ? `<td style="text-align:right">${fmtNum(g.jst)}${g.jstTbd ? " (미정)" : ""}</td><td style="text-align:right">${g.diff ? (g.diff > 0 ? "+" : "") + fmtNum(g.diff) : ""}</td>` : ""}<td class="hint">${esc(g.note || "")}</td></tr>`).join("")
-    + `<tr><th colspan="9">합계 ${rows.length}품목</th><th style="text-align:right">${fmtNum(tot("need"))}</th><th></th><th style="text-align:right">${fmtNum(tot("sug"))}</th>${sh ? `<th style="text-align:right">${fmtNum(tot("jst"))}</th><th></th>` : ""}<th></th></tr></table>`
-    + (sh ? `<div class="hint">노란 줄 = 예상과 JST 출하가 다른 품목. 차이 + = JST가 더 보냄, − = 덜 보냄.</div>` : `<div class="hint">JST 출하 리스트를 아래에 붙여넣으면 예상과 나란히 대조합니다.</div>`);
+  const D = $("jstDetail") && $("jstDetail").checked, R_ = ' style="text-align:right"';
+  const th = (t, r) => `<th${r ? R_ : ""}>${t}</th>`, td = (v, r) => `<td${r ? R_ : ""}>${v}</td>`;
+  const head = [th("부족일정"), D && th("CODE"), D && th("ITEM CD"), th("ITEM NM"), th("Fac"), ...(D ? ["AIR", "선박", "STOCK", "BALANCE", "필요", "박스"].map((t) => th(t, 1)) : []), th("예상 출하", 1), sh && th("JST 출하", 1), sh && th("차이", 1), th("메모")].filter(Boolean);
+  const line = (g) => [td(esc(g.shortLabel)), D && td(esc(g.code || "")), D && td(esc(g.cd)), td(esc(g.nm || "")), td(esc((g.facs || []).join("·"))),
+    ...(D ? [fmtNum(g.air), fmtNum(g.shipQ), g.stock == null ? "" : fmtNum(g.stock) || 0, g.bal == null ? "-" : fmtNum(g.bal) || 0, fmtNum(g.need), g.unit ? `${fmtNum(g.unit)}×${g.boxes}` : ""].map((v) => td(v, 1)) : []),
+    td(`<b>${fmtNum(g.sug)}</b>`, 1), sh && td(`${fmtNum(g.jst)}${g.jstTbd ? " (미정)" : ""}`, 1), sh && td(g.diff ? (g.diff > 0 ? "+" : "") + fmtNum(g.diff) : "", 1), `<td class="hint">${esc(g.note || "")}</td>`].filter(Boolean).join("");
+  const nDiff = sh ? rows.filter((g) => g.diff).length : 0;
+  box.innerHTML = (best && best.h !== R.h ? `<div class="hint warn">붙여넣은 JST 출하와 가장 비슷한 범위: <b>${best.h ? `AIR + ${best.h}주 (~${esc(fc.etds[best.h - 1])})` : "AIR만"}</b> <button class="sm" id="btnJstBest">그 범위로 보기</button></div>` : "")
+    + `<table class="intbl"><tr>${head.join("")}</tr>`
+    + rows.map((g) => `<tr class="${sh && g.diff ? "chg" : ""}">${line(g)}</tr>`).join("")
+    + `<tr><th colspan="${D ? 4 : 2}">합계 ${rows.length}품목</th><th></th>${D ? `<th colspan="4"></th><th${R_}>${fmtNum(tot("need"))}</th><th></th>` : ""}<th${R_}>${fmtNum(tot("sug"))}</th>${sh ? `<th${R_}>${fmtNum(tot("jst"))}</th><th></th>` : ""}<th></th></tr></table>`
+    + `<div class="hint">${sh ? (nDiff ? `노란 줄 ${nDiff}개 = 예상과 JST 출하가 다른 품목 (차이 + = JST가 더 보냄, − = 덜 보냄)` : "예상과 JST 출하가 모두 같습니다") : "JST 메일 표를 위에 붙여넣고 「입고 목록에 넣기」를 누르면 JST 출하와 나란히 비교합니다."}</div>`
+    + `<div class="hint">${esc(fc.file)} · JST 품목 ${fc.items.length}줄 · 선박 ETD ${esc(fc.etds.join(", ") || "없음")}${fc.viaName.length ? ` · 품명으로 찾은 줄 ${fc.viaName.length}개: ${esc(fc.viaName.join(", "))}` : ""}</div>`;
   const b = $("btnJstBest"); if (b) b.onclick = () => { $("jstH").value = String(best.h); renderJst(); };
 }
 function jstFcXlsx() {
@@ -261,7 +267,7 @@ function bindJst() {
   $("btnJstReset").onclick = () => { try { localStorage.removeItem(LS_JST); } catch {} jstInfo(); renderJst(); toast("기본 JST 코드표로 돌아갔습니다"); };
   $("jstWeekly").addEventListener("change", (e) => { const f = e.target.files[0]; if (f) { $("jstWeeklyName").textContent = f.name; loadJstWeekly(f); } e.target.value = ""; });
   $("btnJstWeekly").onclick = () => $("jstWeekly").click();
-  $("jstH").addEventListener("change", renderJst); $("jstBoxMode").addEventListener("change", renderJst);
+  $("jstH").addEventListener("change", renderJst); $("jstBoxMode").addEventListener("change", renderJst); $("jstDetail").addEventListener("change", renderJst);
   $("btnJstFcXlsx").onclick = jstFcXlsx;
   jstInfo();
 }
