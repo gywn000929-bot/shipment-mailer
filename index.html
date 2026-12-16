@@ -14,7 +14,7 @@
 <script src="js/run.js?v=26" defer></script>
 <script src="js/mailtext.js?v=8" defer></script>
 <script src="js/internal.js?v=1" defer></script>
-<script src="js/order.js?v=12" defer></script>
+<script src="js/order.js?v=13" defer></script>
 <script src="js/ui.js?v=35" defer></script>
 <style>
 :root{--bg:#f4f6fa;--card:#fff;--line:#e3e7ee;--txt:#1f2937;--mut:#6b7280;--pri:#2563eb;--pri2:#1d4ed8;--ok:#16a34a;--warn:#d97706;--err:#dc2626;--chip:#eef2ff}
@@ -48,12 +48,12 @@ button.pri{background:var(--pri);color:#fff}button.pri:hover{background:var(--pr
 .sSum tr[data-go]{cursor:pointer}.sSum tr[data-go]:hover td,.sSum tr[data-go]:focus td{background:#f8fafc}.sSum tr[data-go]:focus{outline:2px solid var(--pri);outline-offset:-2px}.sSum .r{text-align:right;font-variant-numeric:tabular-nums}.sSum .big{font-size:17px;font-weight:700;color:#1d4ed8}.sSum .no{color:var(--mut);font-variant-numeric:tabular-nums}
 .sPill{display:inline-block;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:600;white-space:nowrap}.sPill.ok{background:#dcfce7;color:#166534}.sPill.over{background:#ffedd5;color:#9a3412}.sPill.bad{background:#fee2e2;color:#991b1b}
 .sBar{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;margin:6px 0 8px;font-size:14px}.sBar label{margin-left:auto;font-size:13px;color:var(--mut)}
-.sWrap{max-height:70vh}.sooTbl{border-collapse:collapse;font-size:13px;width:100%}.sooTbl th{position:sticky;top:0;z-index:1;font-weight:600;font-size:12.5px;text-align:left;padding:7px 10px;white-space:nowrap}.sooTbl th.r{text-align:right}.sooTbl th.c{text-align:center}
-.sooTbl td{padding:5px 10px;border-bottom:1px solid #f1f5f9;white-space:nowrap;font-variant-numeric:tabular-nums}.sooTbl .r{text-align:right}.sooTbl .c{text-align:center}.sooTbl .mut{color:var(--mut)}
-.sooTbl tr.off td{color:#9ca3af}.sooTbl tr.sooOn td:first-child{box-shadow:inset 3px 0 0 #2563eb}.sooTbl td.sooP{font-weight:700;color:#1d4ed8}.sooTbl tr.sooOn td.sooP{background:#fef9c3}.sooTbl th.sooP{background:#1d4ed8}
-.sooTbl input[type=checkbox]{width:17px;height:17px;accent-color:#2563eb;cursor:pointer}.sooTbl td.memo{min-width:170px}
-.sooTbl tr.sGh td{background:#fff;border-top:1px solid #cbd5e1;border-bottom:1px solid var(--line);padding:12px 10px 6px;white-space:normal;color:var(--txt)}.sooTbl tr.sGh.zero td{padding-top:8px}.sooTbl tr.sGh.zero .gName{color:#9ca3af;font-weight:600}
-.gName{font-weight:700;font-size:14px;margin-right:12px}.gCnt{font-weight:700;color:#1d4ed8;margin-right:8px}.gP{margin-left:12px;color:var(--mut);font-size:12.5px}.sooTbl tr.sGh.flash td{background:#eff6ff;transition:background .6s}
+.sWrap{max-height:70vh}.sooTbl{border-collapse:collapse;font-size:15px;width:100%}.sooTbl th{position:sticky;top:0;z-index:1;font-weight:700;font-size:14px;text-align:left;padding:7px 10px;white-space:nowrap}.sooTbl th.r{text-align:right}.sooTbl th.c{text-align:center}
+.sooTbl td{padding:7px 10px;border-bottom:1px solid #d1d5db;color:#111827;white-space:nowrap;font-variant-numeric:tabular-nums}.sooTbl .r{text-align:right}.sooTbl .c{text-align:center}.sooTbl .mut{color:var(--mut)}
+.sooTbl tr.off td{color:#374151}.sooTbl tr.sooOn td{background:#dbeafe;font-weight:700}.sooTbl tr.sooOn td:first-child{box-shadow:inset 4px 0 0 #1d4ed8}.sooTbl td.sooP{font-weight:700;color:#1d4ed8;font-size:16px}.sooTbl th.sooP{background:#1d4ed8}
+.sooTbl input[type=checkbox]{width:20px;height:20px;accent-color:#2563eb;cursor:pointer}.sooTbl td.memo{min-width:170px}
+.sooTbl tr.sGh td{background:#fff;border-top:1px solid #cbd5e1;border-bottom:1px solid var(--line);padding:12px 10px 6px;white-space:normal;color:var(--txt)}.sooTbl tr.sGh.zero td{padding-top:8px}.sooTbl tr.sGh.zero .gName{color:#4b5563;font-weight:600}
+.gName{font-weight:700;font-size:16px;margin-right:12px}.gCnt{font-weight:700;color:#1d4ed8;margin-right:8px}.gP{margin-left:12px;color:var(--mut);font-size:12.5px}.sooTbl tr.sGh.flash td{background:#eff6ff;transition:background .6s}
 @media(prefers-reduced-motion:reduce){.sooTbl tr.sGh.flash td{transition:none}}
 .edTabs{display:flex;gap:6px;margin:4px 0 12px;border-bottom:2px solid var(--line)}
 .edTab{background:transparent;border-radius:10px 10px 0 0;padding:10px 16px;font-weight:bold;color:var(--mut);margin-bottom:-2px;border-bottom:3px solid transparent}

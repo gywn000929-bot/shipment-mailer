@@ -290,18 +290,18 @@ async function ordXlsxBlob(wb) {
 function ordSooXls() {
   const { ps, rec, on } = ordSooState(), wb = XLSX.utils.book_new(), groups = ordSooGroups(on);
   const F = (o = {}) => ({ name: "맑은 고딕", sz: 10, ...o }), fill = (rgb) => ({ patternType: "solid", fgColor: { rgb } });
-  const thin = { style: "thin", color: { rgb: "D9D9D9" } }, med = { style: "medium", color: { rgb: "808080" } };
+  const thin = { style: "thin", color: { rgb: "000000" } }, med = { style: "medium", color: { rgb: "808080" } };
   const NF = "#,##0", put = (ws, r, c, v, s) => { const a = XLSX.utils.encode_cell({ r, c }); ws[a] = { t: typeof v === "number" ? "n" : "s", v: v ?? "", s }; if (typeof v === "number") ws[a].z = NF; };
   const ordTot = ORD.soo.filter(on).reduce((a, x) => { const rc = rec.get(x.key); return a + (rc && rc.last && rc.p.diff > 0 ? x.qty - rc.p.diff : x.qty); }, 0);
-  // ① 수주 체크 — 체크 줄: 초록 ✔ 칸 + 검은 굵은 품목명 + 노란 발주할 수량 / 안 한 줄: 회색 글씨
+  // ① 수주 체크 — 처음 방식: 체크한 줄은 줄 전체 노란색, 글씨는 모두 검정·크게
   const hdr = ["체크", "No", "품목명", "발주할 수량", "수주수량", "메모", "납기일자", "수주일자", "수주번호", "수주순번", "거래처품목코드", "품목코드", "규격", "단위", "거래처코드", "거래처명"];
-  const W = [8, 7, 30, 14, 12, 30, 12, 12, 19, 10, 17, 14, 12, 7, 11, 24];
+  const W = [8, 7, 32, 15, 13, 32, 13, 13, 20, 10, 18, 15, 13, 7, 12, 26];
   const ws = {}, H = 3; let r = 0;
-  const line = { style: "thin", color: { rgb: "BFBFBF" } }, grp = { style: "thin", color: { rgb: "595959" } };
-  put(ws, r++, 0, `수주→발주처리 체크 (${fmtDate(new Date())})`, { font: F({ sz: 14, bold: true }), alignment: { vertical: "center" } });
-  put(ws, r++, 0, `✔ 체크 ${ORD.soo.filter(on).length}줄 · ${groups.filter((G) => G.on.length).length}품목 · 발주 합계 ${fmtNum(ordTot)}    ERP에서 품목명 → 납기일자 순으로 정렬하면 No가 같습니다.`, { font: F({ color: { rgb: "404040" } }), alignment: { vertical: "center" } });
+  const line = { style: "thin", color: { rgb: "000000" } }, grp = { style: "medium", color: { rgb: "000000" } };
+  put(ws, r++, 0, `수주→발주처리 체크 (${fmtDate(new Date())})`, { font: F({ sz: 16, bold: true }), alignment: { vertical: "center" } });
+  put(ws, r++, 0, `노란 줄 = 체크할 줄 (${ORD.soo.filter(on).length}줄 · ${groups.filter((G) => G.on.length).length}품목 · 발주 합계 ${fmtNum(ordTot)})    ERP에서 품목명 → 납기일자 순으로 정렬하면 No가 같습니다.`, { font: F({ sz: 12, bold: true }), alignment: { vertical: "center" } });
   r = H;
-  hdr.forEach((h, c) => put(ws, r, c, h, { font: F({ bold: true, color: { rgb: "FFFFFF" } }), fill: fill(c === 3 ? "1F4E9E" : "2E5C8A"), alignment: { horizontal: "center", vertical: "center", wrapText: true }, border: { top: line, bottom: line, left: line, right: line } }));
+  hdr.forEach((h, c) => put(ws, r, c, h, { font: F({ sz: 12, bold: true, color: { rgb: "FFFFFF" } }), fill: fill("2E5C8A"), alignment: { horizontal: "center", vertical: "center", wrapText: true }, border: { top: line, bottom: line, left: line, right: line } }));
   r++;
   for (const G of groups) {
     G.rows.forEach((x, i) => {
@@ -309,12 +309,11 @@ function ordSooXls() {
       const memo = c ? (part ? `이 줄은 ${fmtNum(part)}만 필요 (${fmtNum(x.qty - part)} 넘침)` : "") : rc ? "추천 해제함" : "";
       const vals = [c ? "✔" : "", x.pos, x.name, c ? (part || x.qty) : null, x.qty, memo, x.due ? fmtDate(x.due) : "", x.sdate ? fmtDate(x.sdate) : "", x.so, x.seq, x.cd, x.item, x.spec, x.unit, x.cust, x.custName];
       vals.forEach((v, col) => {
-        const st = { font: F({ color: { rgb: c ? "000000" : "9A9A9A" } }), border: { top: i === 0 ? grp : line, bottom: line, left: line, right: line }, alignment: { vertical: "center", horizontal: [0, 1, 9, 13].includes(col) ? "center" : typeof v === "number" ? "right" : "left" } };
+        const st = { font: F({ sz: 11, color: { rgb: "000000" } }), border: { top: i === 0 ? grp : line, bottom: line, left: line, right: line }, alignment: { vertical: "center", horizontal: [0, 1, 9, 13].includes(col) ? "center" : typeof v === "number" ? "right" : "left" } };
         if (c) {
-          if (col === 0) { st.fill = fill("C6EFCE"); st.font = F({ bold: true, sz: 12, color: { rgb: "006100" } }); }
-          if (col === 1 || col === 2) st.font = F({ bold: true });
-          if (col === 3) { st.fill = fill("FFF2CC"); st.font = F({ bold: true, color: { rgb: "1F4E9E" } }); }
-          if (col === 5 && part) st.font = F({ bold: true, color: { rgb: "C65911" } });
+          st.fill = fill(YELLOW);
+          if (col <= 4) st.font = F({ sz: col === 0 || col === 3 ? 13 : 11, bold: true, color: { rgb: "000000" } });
+          if (col === 5 && part) st.font = F({ sz: 11, bold: true, color: { rgb: "C00000" } });
         }
         put(ws, r, col, v, st);
       });
@@ -325,22 +324,22 @@ function ordSooXls() {
   ws["!cols"] = W.map((w) => ({ wch: w }));
   ws["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 8 } }, { s: { r: 1, c: 0 }, e: { r: 1, c: 15 } }];
   ws["!autofilter"] = { ref: XLSX.utils.encode_range({ s: { r: H, c: 0 }, e: { r: r - 1, c: hdr.length - 1 } }) };
-  ws["!rows"] = [{ hpt: 26 }, { hpt: 18 }, { hpt: 6 }, { hpt: 24 }];
+  ws["!rows"] = [{ hpt: 30 }, { hpt: 22 }, { hpt: 6 }, { hpt: 28 }];
   ws.__freeze = H + 1;
   XLSX.utils.book_append_sheet(wb, ws, "수주 체크");
   // ② 품목별 요약
   const h2 = ["품목명", "공장", "납기", "추가 발주", "클릭 수", "체크할 No", "체크 합계", "상태", "메모"], s2 = {}; let r2 = 0;
-  put(s2, r2++, 0, "품목별 클릭 수", { font: F({ sz: 14, bold: true }) }); r2++;
-  h2.forEach((h, c) => put(s2, r2, c, h, { font: F({ bold: true, color: { rgb: "FFFFFF" } }), fill: fill("2E5C8A"), alignment: { horizontal: "center", vertical: "center" }, border: { top: thin, bottom: thin, left: thin, right: thin } })); r2++;
+  put(s2, r2++, 0, "품목별 클릭 수", { font: F({ sz: 16, bold: true }) }); r2++;
+  h2.forEach((h, c) => put(s2, r2, c, h, { font: F({ sz: 12, bold: true, color: { rgb: "FFFFFF" } }), fill: fill("2E5C8A"), alignment: { horizontal: "center", vertical: "center" }, border: { top: thin, bottom: thin, left: thin, right: thin } })); r2++;
   const sorted = [...ps].sort((a, b) => (a.take[0] ? a.take[0].pos : 1e9) - (b.take[0] ? b.take[0].pos : 1e9) || a.m.localeCompare(b.m));
   for (const p of sorted) {
     const [cls, t] = ordPickState(p), col = cls === "ok" ? "548235" : cls === "over" ? "C65911" : "C00000";
     [p.ename, p.r.fac, monthLabel(p.m), p.q, p.take.length || null, ordNoRange(p.take.map((x) => x.pos)), p.take.length ? p.sum : null, t, cls === "ok" ? "" : ordPickNote(p)].forEach((v, c) =>
-      put(s2, r2, c, v, { font: F({ bold: c === 4 || c === 7, sz: c === 4 ? 12 : 10, color: { rgb: c === 7 ? col : "000000" } }), border: { top: thin, bottom: thin, left: thin, right: thin }, alignment: { vertical: "center", horizontal: c === 4 || c === 1 ? "center" : typeof v === "number" ? "right" : "left" } }));
+      put(s2, r2, c, v, { font: F({ bold: c === 4 || c === 7, sz: c === 4 ? 13 : 11, color: { rgb: c === 7 ? col : "000000" } }), border: { top: thin, bottom: thin, left: thin, right: thin }, alignment: { vertical: "center", horizontal: c === 4 || c === 1 ? "center" : typeof v === "number" ? "right" : "left" } }));
     r2++;
   }
   s2["!ref"] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(r2 - 1, 2), c: h2.length - 1 } });
-  s2["!cols"] = [26, 6, 8, 11, 8, 18, 11, 12, 44].map((w) => ({ wch: w }));
+  s2["!cols"] = [30, 7, 9, 12, 9, 20, 12, 13, 48].map((w) => ({ wch: w }));
   s2.__freeze = 3; XLSX.utils.book_append_sheet(wb, s2, "품목별 요약");
   return wb;
 }
