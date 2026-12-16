@@ -222,17 +222,34 @@ function ordPicks() {
   return out.sort((a, b) => a.r.fac.localeCompare(b.r.fac) || a.m.localeCompare(b.m) || (a.r.vendor === b.r.vendor ? 0 : a.r.vendor === ORD.vends[0] ? -1 : 1) || a.r.name.localeCompare(b.r.name));
 }
 const ordPickNote = (p) => !p.take.length ? "수주 없음 — ERP 수주현황에 이 공장 품목 미발주 수주가 없습니다" : p.diff < 0 ? `수주 ${fmtNum(-p.diff)} 모자람 (있는 수주 다 체크)` : p.diff > 0 ? `${fmtNum(p.diff)} 넘침 — 마지막 No.${p.take[p.take.length - 1].no} 줄은 ${fmtNum(p.take[p.take.length - 1].qty - p.diff)}만 필요` : "딱 맞음";
+// 수주 체크 목록: 공장·납기월로 묶고, 품목마다 체크할 No를 칩으로 보여 준다. 칩을 누르면 "ERP에서 체크함" 표시(이 화면에서만, ORD.chk)
+const ordChkKey = (x) => `${x.no}|${x.so}|${x.seq}`;
+const ordPickState = (p) => !p.take.length ? ["bad", "✖ 수주 없음"] : p.diff < 0 ? ["bad", "✖ 수주 모자람"] : p.diff > 0 ? ["over", "▲ 넘침"] : ["ok", "✔ 딱 맞음"];
 function ordPickHtml() {
   const ps = ordPicks();
   if (!ps) return `<div class="hint" style="margin-top:10px">③ ERP 수주현황(수주발주 처리의 건) 파일도 넣으면, 추가 발주마다 <b>ERP에서 체크할 수주 No</b>를 골라 드립니다(수량 더하기 안 해도 됨).</div>`;
-  const main = ORD.vends[0] || "";
-  return `<details class="ordBack" open style="margin-top:12px"><summary><b>✅ ERP 수주 체크 목록</b> — 수주일자 → 납기일자 빠른 순으로 수주수량을 더해 추가 발주수량이 찰 때까지 (${ps.length}건)</summary>
-    <div class="ordWrap" style="margin-top:8px"><table class="ordTbl"><thead><tr><th>Fac</th><th>납기</th><th>업체</th><th>ITEM NM</th><th>추가 발주</th><th>체크할 No</th><th>수주번호 (수주일자 · 수주수량)</th><th>체크 합계</th><th>비고</th></tr></thead><tbody>
-    ${ps.map((p) => `<tr class="${p.r.vendor !== main ? "via" : !p.take.length || p.diff < 0 ? "short" : ""}"><td>${esc(p.r.fac)}</td><td>${monthLabel(p.m)}</td><td>${esc(p.r.vendor)}</td><td class="nm" title="${esc(p.r.cd)}">${esc(p.r.name)}</td><td class="n">${fmtNum(p.q)}</td>
-      <td class="pickNo">${p.take.map((x) => esc(x.no)).join(", ") || "-"}</td><td class="mut">${p.take.map((x) => `${esc(x.so)}-${esc(x.seq)} (${x.sdate ? fmtCellDate(x.sdate) : "?"} · ${fmtNum(x.qty)})`).join("<br>")}</td>
-      <td class="n">${fmtNum(p.sum)}</td><td class="${!p.take.length || p.diff < 0 ? "neg" : "mut"}" style="white-space:normal;min-width:180px">${esc(ordPickNote(p))}</td></tr>`).join("")}
-    </tbody></table></div>
-    <div class="hint">No는 넣은 수주현황 파일의 No 칸입니다. ERP 화면을 같은 조건(품목코드 순)으로 조회하면 번호가 같습니다. 같은 품목의 12월납이 먼저 오래된 수주를 쓰고, 1월납은 그다음 수주부터 고릅니다. 추가 발주 칸을 고치면 이 목록도 바로 바뀝니다.</div></details>`;
+  const main = ORD.vends[0] || "", chk = ORD.chk || (ORD.chk = {});
+  const all = ps.flatMap((p) => p.take.map((x, i) => ({ x, p, last: i === p.take.length - 1 })));
+  const nBad = ps.filter((p) => !p.take.length || p.diff < 0).length, nOver = ps.filter((p) => p.take.length && p.diff > 0).length;
+  const chip = (x, p, last, big) => {
+    const part = last && p.diff > 0 ? x.qty - p.diff : 0, k = ordChkKey(x);
+    return `<button type="button" class="sooChip${part ? " part" : ""}${chk[k] ? " done" : ""}" data-chk="${esc(k)}" title="${esc(`수주번호 ${x.so}-${x.seq} · 수주일자 ${x.sdate ? fmtCellDate(x.sdate) : "?"} · 수주수량 ${fmtNum(x.qty)}${part ? ` → ${fmtNum(part)}만 필요` : ""}\n누르면 ERP에서 체크했다고 표시합니다`)}"><b>No.${esc(x.no)}</b>${big ? "" : ` <span>${fmtNum(x.qty)}${part ? ` → <em>${fmtNum(part)}만</em>` : ""}</span>`}</button>`;
+  };
+  const groups = []; for (const p of ps) { const g = p.r.fac + "|" + p.m; let G = groups.find((y) => y.k === g); if (!G) groups.push(G = { k: g, fac: p.r.fac, m: p.m, ps: [] }); G.ps.push(p); }
+  const byNo = [...all].sort((a, b) => (+a.x.no || 0) - (+b.x.no || 0) || String(a.x.no).localeCompare(String(b.x.no)));
+  const done = all.filter((y) => chk[ordChkKey(y.x)]).length;
+  return `<details class="ordBack sooBox" open style="margin-top:14px"><summary><b>✅ ERP 수주 체크 목록</b> — 체크할 수주 <b>${all.length}줄</b> (추가 발주 ${ps.length}건)${nBad ? ` · <span class="sooBad">확인 필요 ${nBad}건</span>` : ""}${nOver ? ` · <span class="sooOver">수량 줄일 줄 ${nOver}건</span>` : ""}</summary>
+    <div class="sooHow"><span><b>①</b> ERP 「수주발주 처리」를 <b>품목코드 순</b>으로 조회</span><span><b>②</b> 아래 <b>No</b> 줄에 체크</span><span><b>③</b> 체크한 번호를 여기서도 눌러 <b>✔ 표시</b></span>
+      <span class="sp"></span><span class="sooProg" id="sooProg">${done} / ${all.length} 체크</span><button type="button" class="sm" id="sooClear">표시 지우기</button></div>
+    <div class="sooAll"><div class="sooLbl">No 한눈에 <small>(작은 번호부터 · ERP 화면 위에서 아래로)</small></div><div class="sooChips">${byNo.map((y) => chip(y.x, y.p, y.last, true)).join("") || '<span class="hint" style="margin:0">체크할 수주가 없습니다</span>'}</div></div>
+    ${groups.map((G) => `<div class="sooGrp"><div class="sooGh">${esc(G.fac)} · ${monthLabel(G.m)} <small>${G.ps.length}품목 · 추가 발주 ${fmtNum(G.ps.reduce((a, p) => a + p.q, 0))}</small></div>
+      ${G.ps.map((p) => { const [cls, lab] = ordPickState(p); return `<div class="sooItem ${cls}${p.r.vendor !== main ? " via" : ""}">
+        <div class="sooSt">${lab}</div>
+        <div class="sooNm"><b>${esc(p.r.name)}</b><small>${esc(p.r.cd)}${p.r.vendor !== main ? ` · <b>${esc(p.r.vendor)}</b> 경유` : ""}</small></div>
+        <div class="sooQ"><small>추가 발주</small><b>${fmtNum(p.q)}</b></div>
+        <div class="sooChips">${p.take.map((x, i) => chip(x, p, i === p.take.length - 1, false)).join("") || '<span class="sooNone">체크할 수주 없음</span>'}</div>
+        <div class="sooNote">${p.take.length ? `합계 ${fmtNum(p.sum)} · ` : ""}${esc(ordPickNote(p))}</div></div>`; }).join("")}</div>`).join("")}
+    <div class="hint">No는 넣은 수주현황 파일의 No 칸입니다(번호에 마우스를 올리면 수주번호·수주일자). 품목마다 수주일자 → 납기일자 빠른 순으로 수주수량을 더해 추가 발주수량이 찰 때까지 골랐고, 12월납이 먼저 오래된 수주를 쓰고 1월납은 그다음 수주부터 씁니다. 노란 칩(→ ○○만) = 넘쳐서 그 줄은 일부만 필요. 추가 발주 칸을 고치면 이 목록도 바로 바뀝니다.</div></details>`;
 }
 // 백데이터: ERP 미납을 공장·납기월별로 품목마다 합친 표 (계장님 작업본의 피벗 시트와 같은 것)
 function ordPivot() {
@@ -256,6 +273,13 @@ function ordBackHtml() {
 }
 function ordBind() {
   $("ordOut").addEventListener("change", (e) => { const k = e.target.dataset && e.target.dataset.k; if (!k) return; ORD.edits[k] = toNum(e.target.value); renderOrder(); ordMakeMail(); renderResult(); });
+  $("ordOut").addEventListener("click", (e) => {
+    const c = e.target.closest && e.target.closest("[data-chk]");
+    if (c) { const k = c.dataset.chk, on = !(ORD.chk || (ORD.chk = {}))[k]; if (on) ORD.chk[k] = 1; else delete ORD.chk[k]; document.querySelectorAll(".sooChip").forEach((x) => { if (x.dataset.chk === k) x.classList.toggle("done", on); }); }
+    else if (e.target.id === "sooClear") { ORD.chk = {}; document.querySelectorAll(".sooChip.done").forEach((x) => x.classList.remove("done")); }
+    else return;
+    const all = document.querySelectorAll(".sooItem .sooChip"), d = document.querySelectorAll(".sooItem .sooChip.done"); if ($("sooProg")) { $("sooProg").textContent = `${d.length} / ${all.length} 체크`; $("sooProg").classList.toggle("fin", all.length > 0 && d.length === all.length); }
+  });
   $("ordOnlyShort").addEventListener("change", renderOrder);
   $("btnOrd").onclick = runOrder;
   bindDrop("dropOrdList", "ordList", "ordListName"); bindDrop("dropOrdErp", "ordErp", "ordErpName");
