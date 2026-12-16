@@ -14,7 +14,7 @@
 <script src="js/run.js?v=26" defer></script>
 <script src="js/mailtext.js?v=8" defer></script>
 <script src="js/internal.js?v=1" defer></script>
-<script src="js/order.js?v=14" defer></script>
+<script src="js/order.js?v=15" defer></script>
 <script src="js/ui.js?v=35" defer></script>
 <style>
 :root{--bg:#f4f6fa;--card:#fff;--line:#e3e7ee;--txt:#1f2937;--mut:#6b7280;--pri:#2563eb;--pri2:#1d4ed8;--ok:#16a34a;--warn:#d97706;--err:#dc2626;--chip:#eef2ff}
@@ -41,6 +41,7 @@ button.pri{background:var(--pri);color:#fff}button.pri:hover{background:var(--pr
 .ordTbl{margin:0;font-size:12.5px}.ordTbl th{position:sticky;top:0;background:#eef2f7;color:var(--txt);white-space:nowrap;text-align:center;padding:5px 6px}.ordTbl thead tr:nth-child(2) th{top:27px}
 .ordTbl td{padding:4px 6px;white-space:nowrap}.ordTbl td.n{text-align:right;font-variant-numeric:tabular-nums}.ordTbl td.nm{max-width:260px;overflow:hidden;text-overflow:ellipsis}.ordTbl .mut{color:var(--mut)}.ordTbl .neg{color:var(--err);font-weight:bold}
 .ordTbl tr.short td{background:#fef2f2}.ordTbl tr.via td{background:#fff7ed}.ordTbl td.pickNo{font-weight:bold;color:#1d4ed8;white-space:normal;min-width:70px}.ordVia{background:#fff7ed;border:1px solid #fdba74;border-radius:8px;padding:8px 12px;margin:0 0 8px;font-size:13.5px}.ordTbl th.sg,.ordTbl td.sg{background:#fefce8}.ordTbl td.sg input{width:84px;text-align:right;border:1px solid #e5e7eb;border-radius:6px;padding:3px 5px;font-size:12.5px}
+.ordUntil{align-self:center;display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:15px;font-weight:600}.ordUntil input{font-size:15px;padding:5px 8px;border:1px solid #94a3b8;border-radius:6px}.ordUntil small{font-weight:400;color:var(--mut);font-size:13px}
 .sooBox{margin-top:18px;border-top:1px solid var(--line);padding-top:16px}
 .sooBox .sHead{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}.sooBox h3{margin:0 0 4px;font-size:17px}.sooBox .sHead p{margin:0;color:var(--mut);font-size:13.5px;max-width:62ch}
 .sFacts{display:flex;gap:22px;flex-wrap:wrap;margin:12px 0 10px;font-size:14px;color:var(--mut)}.sFacts b{font-size:20px;color:var(--txt);margin-right:3px;font-variant-numeric:tabular-nums}.sFacts .warnTxt,.sFacts .warnTxt b{color:#b91c1c}
@@ -275,7 +276,7 @@ document.querySelectorAll("#tabs a").forEach(function(a){if(a.dataset.tab===t)a.
   <div class="drop" id="dropOrdSoo"><b>③ ERP 수주현황</b> (선택)<small id="ordSooName">아직 없음 — 수주발주 처리의 건 .xls. 넣으면 체크할 수주 No를 골라 줌</small></div>
  </div>
  <input type="file" id="ordList" accept=".xlsx,.xls" hidden><input type="file" id="ordErp" accept=".xlsx,.xls" multiple hidden><input type="file" id="ordSoo" accept=".xlsx,.xls" hidden>
- <div class="btns"><button class="pri big" id="btnOrd">점검하기 ▶</button><label class="hint" style="align-self:center;margin:0"><input type="checkbox" id="ordOnlyShort" checked> 부족 품목만 보기</label></div>
+ <div class="btns"><button class="pri big" id="btnOrd">점검하기 ▶</button><label class="hint" style="align-self:center;margin:0"><input type="checkbox" id="ordOnlyShort" checked> 부족 품목만 보기</label><label class="ordUntil">📅 발주 기준: 선박리스트 ETD <input type="date" id="ordUntil"> 까지 <small id="ordUntilInfo">리스트를 넣으면 마지막 ETD로 잡혀요</small></label></div>
  <div id="ordOut"></div>
  <div class="hint">두 파일을 넣으면 바로 점검합니다. 품목(공장+M코드)마다 달별 필요량(ETD 월) · 기발주(ERP 납기월 — 엑셀에 있는 납기 달이 모두 열로 나옵니다) · 재고를 맞춰 모자라는 달에 <b>추가 발주</b> 수량을 추천합니다. 결과 아래 메일 목록에 업체로 보낼 <b>발주 잔량 일정 확인 메일</b>도 만들어집니다. ERP가 없는 PC에서도 됩니다.</div>
 </section>
