@@ -3,7 +3,8 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <script src="js/xlsfix.js?v=1"></script>
 <link rel="stylesheet" href="css/base.css?v=3">
-<script src="js/wire-price.js?v=1" defer></script>
+<script src="js/wire-price.js?v=2" defer></script>
+<script src="js/wire-erp.js?v=1" defer></script>
 <link rel="stylesheet" href="css/plain.css?v=5">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><link rel="stylesheet" href="css/font.css?v=1">
 <style>
@@ -15,7 +16,7 @@ tr.wpBad td{background:#fef2f2}tr.wpOut td{background:#fffbeb}
 <header><h1>🧮 전선 연동단가 계산</h1><span class="hint">매월 내수동가 하나만 넣으면 품목별 당월 단가가 나옵니다</span><span class="sp"></span>
 <a class="btn" href="guide.html#wireprice" target="_blank" rel="noopener">📖 사용 안내</a><a class="btn" data-nav href="index.html">📮 메일 작성기</a></header>
 <main>
-<div class="full"><div class="steps"><span>1. 월 · 내수동가 넣기 (LME 공지 메일 첨부 동가표지)</span><span>2. 당월 단가 복사 또는 엑셀 받기</span><span>3. 명세서 단가 넣어 대조 (선택)</span></div></div>
+<div class="full"><div class="steps"><span>1. 월 · 내수동가 넣기 (LME 공지 메일 첨부 동가표지)</span><span>2. 당월 단가 복사 또는 엑셀 받기</span><span>3. 명세서 단가 넣어 대조 (선택)</span><span>4. 전산 입고 파일로 0원 줄 단가 채우기</span></div></div>
 
 <section class="card full"><h2><span class="step">1</span> 이번 달 내수동가</h2>
  <div class="row">
@@ -50,5 +51,14 @@ tr.wpBad td{background:#fef2f2}tr.wpOut td{background:#fffbeb}
  <div class="row"><label><input type="checkbox" id="wpImpReplace" checked> 같은 업체 품목은 새 표로 바꾸기</label><button class="sm" id="wpAdd">+ 품목 직접 추가</button><button class="sm" id="wpReset">품목 목록 비우기</button></div>
  <div id="wpImpMsg" class="hint"></div>
  <div class="hint">품목 목록과 월별 동가는 이 PC 브라우저에만 저장됩니다. 업체가 기준단가나 구간표를 바꿔 보내면 그 파일만 다시 넣으면 됩니다.</div>
+</section>
+
+<section class="card full"><h2><span class="step">4</span> 전산 입고 파일로 단가 채우기</h2>
+ <div class="drop" id="weDrop"><b>전산 입고현황 엑셀 넣기</b> (예: 비아이티 1년 입고.xls, 경신 1년 입고.xls)<small>단가가 0원인 비아이티 · 명보 · 경신전선 입고 줄마다 넣을 단가를 붙입니다. 이번 달 입고 중 단가가 계산과 다른 줄도 알려 줍니다.</small></div>
+ <input type="file" id="weFiles" accept=".xlsx,.xls" multiple hidden>
+ <div class="row"><label><input type="checkbox" id="weAppend" checked> 여러 파일 함께 보기</label><button class="sm" id="weClear">입고 파일 비우기</button><span id="weMsgTop" class="hint"></span></div>
+ <div id="weOut"></div>
+ <div class="hint">비아이티 · 명보: 입고한 달의 내수동가로 위 단가표 줄을 계산합니다(지난달 입고분은 1번 칸에서 그 달을 골라 동가를 넣어 두면 함께 계산). 표에 일반 줄과 LS VN 줄이 같이 있으면 지금까지 전산에 넣어 온 VN 줄을 먼저 고르고, 연결은 목록에서 바꿀 수 있습니다.<br>
+ 경신전선: 단가표가 없어 같은 품목의 같은 마감월(26일~다음 달 25일) 다른 입고 단가, 없으면 지난 마감월 단가를 <b>참고값</b>으로 보여 줍니다. 동가가 바뀐 만큼은 반영되지 않으니 명세서와 확인하세요.</div>
 </section>
 </main></body></html>
