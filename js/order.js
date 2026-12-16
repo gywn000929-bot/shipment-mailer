@@ -79,7 +79,26 @@ function ordRowVendor(r, main) {
   v = v ? matchAlias(v) : "";
   return v && CONFIG.vendors[v] ? v : main;
 }
-function ordCompute(list, erp, until) {
+// ERP 출고 대기(출고 등록된 다음 선적분) → [{fac, cd, qty}]. 이미 확보된 물건이라 재고처럼 부족분에서 뺀다 (12/16 계장님 발주와 비교해 가장 잘 맞음)
+function ordIsWait(wb) { return wb.SheetNames.some((sn) => findHeaderRow(sheetRows(wb, sn), ["출고수량", "거래처 품목코드"]) >= 0); }
+function ordParseWait(wb, fileName) {
+  for (const sn of wb.SheetNames) {
+    const rows = sheetRows(wb, sn), h = findHeaderRow(rows, ["출고수량", "거래처 품목코드"]); if (h < 0) continue;
+    const hd = rows[h].map((x) => norm(clean(x))), at = (...ns) => { for (const n of ns) { const i = hd.indexOf(norm(n)); if (i >= 0) return i; } return -1; };
+    const cQ = at("출고수량"), cCd = at("거래처 품목코드"), cSo = at("수주번호"), cPo = at("고객주문번호"), cDt = at("출고일자");
+    const out = [];
+    for (const r of rows.slice(h + 1)) {
+      if (!r) continue;
+      const cd = clean(r[cCd]).toUpperCase(), qty = toNum(r[cQ]); if (!ORD_CODE.test(cd) || !(qty > 0)) continue;
+      const so = clean(cSo >= 0 && clean(r[cSo]) ? r[cSo] : cPo >= 0 ? r[cPo] : ""), fm = so.match(/^(F\d+)/i);
+      out.push({ fac: fm ? fm[1].toUpperCase() : "", cd, qty, date: cDt >= 0 ? ordDate(r[cDt]) : null });
+    }
+    return out;
+  }
+  throw new Error(`${fileName}: ERP 출고 대기 표(머리글 출고수량·거래처 품목코드)를 찾지 못했습니다.`);
+}
+function ordCompute(list, erp, until, wait) {
+  wait = wait || [];
   // 발주 기준일(until): 선박리스트 ETD가 이 날짜 이하인 주만 필요량으로 본다. 그 뒤 ETD는 이번 발주에서 뺀다
   const inUntil = (d) => !until || d <= until;
   // 업체: ERP 파일의 거래처명 → 설정 업체. 대상 품목 = ERP에 있는 품목 + 그 업체 MAKER의 리스트 품목
@@ -117,7 +136,8 @@ function ordCompute(list, erp, until) {
     }
     if (nodue) sup[first] += nodue;
     const unit = unitOf(r.cd, r.name), short = {}, sugg = {};
-    let avail = r.stock;
+    const waitQ = wait.filter((w) => w.cd === r.cd && (!w.fac || !r.fac || w.fac === r.fac)).reduce((a, w) => a + w.qty, 0);
+    let avail = r.stock + waitQ;
     for (const m of months) {
       avail += sup[m] - need[m];
       short[m] = avail < 0 ? -avail : 0;
@@ -127,7 +147,7 @@ function ordCompute(list, erp, until) {
     const firstNeed = r.etd.find((x) => x.q > 0 && inUntil(x.d));
     // 기준일까지의 ETD만: 화면·엑셀의 ETD 열, SUM, B-R도 이 값으로 (B-R = 리스트 B-R + 빠진 ETD 수량)
     const etdUse = r.etd.filter((x) => inUntil(x.d)), sumCut = until ? etdUse.reduce((a, x) => a + x.q, 0) : r.sum, brCut = r.br + r.sum - sumCut;
-    out.push({ ...r, etdUse, sumCut, brCut, need, sup, later, short, sugg, unit, erpQty: mine.reduce((a, e) => a + e.qty, 0), vendor: ordRowVendor(r, vends[0] || ""), firstNeed: firstNeed ? firstNeed.d : null });
+    out.push({ ...r, wait: waitQ, etdUse, sumCut, brCut, need, sup, later, short, sugg, unit, erpQty: mine.reduce((a, e) => a + e.qty, 0), vendor: ordRowVendor(r, vends[0] || ""), firstNeed: firstNeed ? firstNeed.d : null });
   }
   return { rows: out, months, vends, vendNames, onlyErp: [...erpCodes].filter((cd) => !rows.some((r) => r.cd === cd)) };
 }
@@ -148,8 +168,8 @@ function ordUntilInfo() {
 }
 function ordReUntil() {
   if (!ORD || !ORD.list) return;
-  const keep = { list: ORD.list, erp: ORD.erp, soo: ORD.soo };
-  ORD = { ...ordCompute(keep.list, keep.erp, ordUntil()), ...keep, edits: {} };
+  const keep = { list: ORD.list, erp: ORD.erp, soo: ORD.soo, wait: ORD.wait };
+  ORD = { ...ordCompute(keep.list, keep.erp, ordUntil(), keep.wait), ...keep, edits: {} };
   ordUntilInfo();
   const n = ORD.rows.filter((r) => ORD.months.some((m) => r.sugg[m])).length;
   log(`[기준일] ${$("ordUntil").value}까지 ETD로 다시 계산 · 추가 발주 ${n}품목`, "ok");
@@ -168,7 +188,10 @@ async function runOrder() {
     let erp = [];
     for (const f of fe) { const rows = ordParseErp(await ordReadWb(f), f.name); log(`[ERP 미납] ${f.name}: ${rows.length}줄 · 거래처 ${uniq(rows.map((r) => r.vendor)).join(", ") || "?"} · 미납 합계 ${fmtNum(rows.reduce((a, r) => a + r.qty, 0))}`); erp = erp.concat(rows); }
     ordSetUntil(list);
-    ORD = { ...ordCompute(list, erp, ordUntil()), list, erp, edits: {}, soo: null };
+    const fw = $("ordWait") && $("ordWait").files[0];
+    let wait = [];
+    if (fw) { wait = ordParseWait(await ordReadWb(fw), fw.name); log(`[출고 대기] ${fw.name}: ${wait.length}줄 · 합계 ${fmtNum(wait.reduce((a, w) => a + w.qty, 0))} → 이미 확보된 수량으로 보고 부족분에서 뺍니다.`); }
+    ORD = { ...ordCompute(list, erp, ordUntil(), wait), list, erp, wait, edits: {}, soo: null };
     ordUntilInfo();
     const fs = $("ordSoo") && $("ordSoo").files[0];
     if (fs) { ORD.soo = ordParseSoo(await ordReadWb(fs), fs.name); log(`[ERP 수주] ${fs.name}: 미발주 수주 ${ORD.soo.length}줄 → 추가 발주마다 체크할 수주(No)를 골랐습니다.`); }
@@ -194,9 +217,9 @@ function renderOrder() {
   box.innerHTML = `<div class="ordSum">${ms.map((m) => `<span><b>${monthLabel(m)}</b> ${esc(main)} 추가 발주 ${ORD.rows.filter((r) => isMain(r) && ordQty(r, m) > 0).length}품목 · ${fmtNum(tot(m)) || 0}</span>`).join("")}
      <button class="ok" id="ordDl">📥 점검표·발주 목록 엑셀 받기</button></div>
    ${hasVia ? ordViaHtml(via, main) : ""}
-   <div class="ordWrap"><table class="ordTbl"><thead><tr><th rowspan="2">Fac</th>${hasVia ? '<th rowspan="2">업체</th>' : ""}<th rowspan="2">ITEM CD</th><th rowspan="2">ITEM NM</th><th rowspan="2">재고</th>${ms.map((m) => `<th colspan="3">${monthLabel(m)}</th>`).join("")}${hasLater ? '<th rowspan="2">이후 납기</th>' : ""}<th rowspan="2">B-R</th><th rowspan="2">단위</th></tr>
+   <div class="ordWrap"><table class="ordTbl"><thead><tr><th rowspan="2">Fac</th>${hasVia ? '<th rowspan="2">업체</th>' : ""}<th rowspan="2">ITEM CD</th><th rowspan="2">ITEM NM</th><th rowspan="2">재고${ORD.wait && ORD.wait.length ? "<br><small>+출고 대기</small>" : ""}</th>${ms.map((m) => `<th colspan="3">${monthLabel(m)}</th>`).join("")}${hasLater ? '<th rowspan="2">이후 납기</th>' : ""}<th rowspan="2">B-R</th><th rowspan="2">단위</th></tr>
      <tr>${ms.map(() => "<th>필요</th><th>기발주</th><th class='sg'>추가 발주</th>").join("")}</tr></thead><tbody>
-     ${rows.map((r) => `<tr class="${isMain(r) ? (ms.some((m) => r.short[m]) ? "short" : "") : "via"}"><td>${esc(r.fac)}</td>${hasVia ? `<td>${isMain(r) ? esc(main) : `<b>${esc(r.vendor)}</b>`}</td>` : ""}<td>${esc(r.cd)}</td><td class="nm">${esc(r.name)}</td><td class="n">${fmtNum(r.stock)}</td>
+     ${rows.map((r) => `<tr class="${isMain(r) ? (ms.some((m) => r.short[m]) ? "short" : "") : "via"}"><td>${esc(r.fac)}</td>${hasVia ? `<td>${isMain(r) ? esc(main) : `<b>${esc(r.vendor)}</b>`}</td>` : ""}<td>${esc(r.cd)}</td><td class="nm">${esc(r.name)}</td><td class="n">${fmtNum(r.stock)}${r.wait ? `<br><small class="wq">+${fmtNum(r.wait)}</small>` : ""}</td>
        ${ms.map((m) => `<td class="n">${fmtNum(r.need[m])}</td><td class="n">${fmtNum(r.sup[m])}</td><td class="sg"><input type="text" inputmode="numeric" data-k="${esc(r.fac + "|" + r.cd + "|" + m)}" value="${ordQty(r, m) ? fmtNum(ordQty(r, m)) : ""}" placeholder="${r.short[m] ? "부족 " + fmtNum(r.short[m]) : ""}"></td>`).join("")}
        ${hasLater ? `<td class="n">${fmtNum(r.later)}</td>` : ""}<td class="n ${r.brCut < 0 ? "neg" : ""}">${r.brCut ? r.brCut.toLocaleString("en-US") : ""}</td><td class="n mut">${fmtNum(r.unit)}</td></tr>`).join("") || `<tr><td colspan="${6 + (hasVia ? 1 : 0) + (hasLater ? 1 : 0) + ms.length * 3}" class="hint">부족한 품목이 없습니다. "부족 품목만" 체크를 끄면 전체가 보입니다.</td></tr>`}
    </tbody></table></div>
@@ -412,14 +435,15 @@ function ordBind() {
   $("btnOrd").onclick = runOrder;
   bindDrop("dropOrdList", "ordList", "ordListName"); bindDrop("dropOrdErp", "ordErp", "ordErpName");
   if ($("dropOrdSoo")) bindDrop("dropOrdSoo", "ordSoo", "ordSooName");
-  for (const id of ["ordList", "ordErp", "ordSoo"]) if ($(id)) $(id).addEventListener("change", () => { if ($("ordList").files.length && $("ordErp").files.length) setTimeout(runOrder, 50); });
+  if ($("dropOrdWait")) bindDrop("dropOrdWait", "ordWait", "ordWaitName");
+  for (const id of ["ordList", "ordErp", "ordSoo", "ordWait"]) if ($(id)) $(id).addEventListener("change", () => { if ($("ordList").files.length && $("ordErp").files.length) setTimeout(runOrder, 50); });
 }
 
 // ---------------------------------------------------------------- 받기: 엑셀 · 메일
 function ordDownload() {
   const ms = ORD.months, wb = XLSX.utils.book_new(), etdH = ORD.rows[0] ? ORD.rows[0].etdUse.map((x) => "ETD " + fmtCellDate(x.d).toUpperCase()) : [];
-  const hdr = ["Fac", "ITEM CD", "MAKER", "ITEM NM", ...etdH, ordUntil() ? `SUM (~${$("ordUntil").value.slice(5).replace("-", "/")})` : "SUM", "BALANCE", "STOCK", "B-R", ...ms.map((m) => "기발주 " + monthLabel(m)), "이후 납기", ...ms.map((m) => "추가 발주 " + monthLabel(m))];
-  const aoa = [hdr, ...ORD.rows.map((r) => [r.fac, r.cd, r.maker, r.name, ...r.etdUse.map((x) => x.q || null), r.sumCut, r.bal, r.stock || null, r.brCut, ...ms.map((m) => r.sup[m] || null), r.later || null, ...ms.map((m) => ordQty(r, m) || null)])];
+  const hdr = ["Fac", "ITEM CD", "MAKER", "ITEM NM", ...etdH, ordUntil() ? `SUM (~${$("ordUntil").value.slice(5).replace("-", "/")})` : "SUM", "BALANCE", "STOCK", "출고 대기", "B-R", ...ms.map((m) => "기발주 " + monthLabel(m)), "이후 납기", ...ms.map((m) => "추가 발주 " + monthLabel(m))];
+  const aoa = [hdr, ...ORD.rows.map((r) => [r.fac, r.cd, r.maker, r.name, ...r.etdUse.map((x) => x.q || null), r.sumCut, r.bal, r.stock || null, r.wait || null, r.brCut, ...ms.map((m) => r.sup[m] || null), r.later || null, ...ms.map((m) => ordQty(r, m) || null)])];
   const ws = XLSX.utils.aoa_to_sheet(aoa); styleSheet(ws, aoa.length, hdr.length, 8);
   for (let i = 1; i < aoa.length; i++) if (ms.some((m) => ordQty(ORD.rows[i - 1], m) > 0)) for (let c = hdr.length - ms.length; c < hdr.length; c++) { const a = XLSX.utils.encode_cell({ r: i, c }); if (ws[a]) ws[a].s = { ...ws[a].s, fill: { fgColor: { rgb: YELLOW } } }; }
   XLSX.utils.book_append_sheet(wb, ws, "발주 점검");
