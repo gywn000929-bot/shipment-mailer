@@ -272,6 +272,20 @@ function ordPickHtml() {
     </tbody></table></div>
     <p class="hint">미리 체크 기준: 공장·품목마다 납기일자가 빠른 줄부터 수주수량을 더해 추가 발주수량이 찰 때까지 고릅니다. 같은 품목의 1월납은 12월납이 쓴 줄 다음부터 이어지고, 다른 공장 줄은 체크하지 않습니다. 추가 발주 칸을 고치면 체크도 다시 계산됩니다.</p></section>`;
 }
+// 엑셀 쓰기 + 틀 고정: 시트에 __freeze(고정할 줄 수)가 있으면 JSZip으로 그 시트 XML에 고정 창을 넣는다(라이브러리가 지원 안 함)
+async function ordXlsxBlob(wb) {
+  const buf = XLSX.write(wb, { type: "array", bookType: "xlsx" });
+  const fz = wb.SheetNames.map((n, i) => [i, wb.Sheets[n].__freeze]).filter((x) => x[1]);
+  if (!fz.length || typeof JSZip === "undefined") return new Blob([buf]);
+  try {
+    const z = await JSZip.loadAsync(buf);
+    for (const [i, n] of fz) {
+      const f = `xl/worksheets/sheet${i + 1}.xml`, x = await z.file(f).async("string");
+      z.file(f, x.replace(/<sheetView workbookViewId="0"\s*\/>/, `<sheetView workbookViewId="0"><pane ySplit="${n}" topLeftCell="A${n + 1}" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A${n + 1}" sqref="A${n + 1}"/></sheetView>`));
+    }
+    return await z.generateAsync({ type: "blob", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  } catch (e) { console.warn(e); return new Blob([buf]); }
+}
 // 체크 목록 엑셀: ① 수주 체크(넣은 목록 그대로, ERP 순서) ② 품목별 요약
 function ordSooXls() {
   const { ps, rec, on } = ordSooState(), wb = XLSX.utils.book_new(), groups = ordSooGroups(on);
@@ -279,26 +293,29 @@ function ordSooXls() {
   const thin = { style: "thin", color: { rgb: "D9D9D9" } }, med = { style: "medium", color: { rgb: "808080" } };
   const NF = "#,##0", put = (ws, r, c, v, s) => { const a = XLSX.utils.encode_cell({ r, c }); ws[a] = { t: typeof v === "number" ? "n" : "s", v: v ?? "", s }; if (typeof v === "number") ws[a].z = NF; };
   const ordTot = ORD.soo.filter(on).reduce((a, x) => { const rc = rec.get(x.key); return a + (rc && rc.last && rc.p.diff > 0 ? x.qty - rc.p.diff : x.qty); }, 0);
-  // ① 수주 체크
+  // ① 수주 체크 — 체크 줄: 초록 ✔ 칸 + 검은 굵은 품목명 + 노란 발주할 수량 / 안 한 줄: 회색 글씨
   const hdr = ["체크", "No", "품목명", "발주할 수량", "수주수량", "메모", "납기일자", "수주일자", "수주번호", "수주순번", "거래처품목코드", "품목코드", "규격", "단위", "거래처코드", "거래처명"];
-  const W = [6, 5, 26, 11, 10, 26, 11, 11, 18, 8, 15, 13, 12, 6, 9, 20];
+  const W = [8, 7, 30, 14, 12, 30, 12, 12, 19, 10, 17, 14, 12, 7, 11, 24];
   const ws = {}, H = 3; let r = 0;
-  put(ws, r++, 0, `수주→발주처리 체크  (${fmtDate(new Date())})`, { font: F({ sz: 14, bold: true }) });
-  put(ws, r++, 0, `체크 ${ORD.soo.filter(on).length}줄 · ${groups.filter((G) => G.on.length).length}품목 · 발주 합계 ${fmtNum(ordTot)}   |   ERP에서 품목명 → 납기일자 순으로 정렬하면 No가 같습니다.`, { font: F({ color: { rgb: "595959" } }) });
+  const line = { style: "thin", color: { rgb: "BFBFBF" } }, grp = { style: "thin", color: { rgb: "595959" } };
+  put(ws, r++, 0, `수주→발주처리 체크 (${fmtDate(new Date())})`, { font: F({ sz: 14, bold: true }), alignment: { vertical: "center" } });
+  put(ws, r++, 0, `✔ 체크 ${ORD.soo.filter(on).length}줄 · ${groups.filter((G) => G.on.length).length}품목 · 발주 합계 ${fmtNum(ordTot)}    ERP에서 품목명 → 납기일자 순으로 정렬하면 No가 같습니다.`, { font: F({ color: { rgb: "404040" } }), alignment: { vertical: "center" } });
   r = H;
-  hdr.forEach((h, c) => put(ws, r, c, h, { font: F({ bold: true, color: { rgb: c === 3 ? "1F4E9E" : "000000" } }), fill: fill(c === 3 ? "DDEBF7" : "F2F2F2"), alignment: { horizontal: "center", vertical: "center" }, border: { top: med, bottom: med, left: thin, right: thin } }));
+  hdr.forEach((h, c) => put(ws, r, c, h, { font: F({ bold: true, color: { rgb: "FFFFFF" } }), fill: fill(c === 3 ? "1F4E9E" : "2E5C8A"), alignment: { horizontal: "center", vertical: "center", wrapText: true }, border: { top: line, bottom: line, left: line, right: line } }));
   r++;
   for (const G of groups) {
     G.rows.forEach((x, i) => {
       const c = on(x), rc = rec.get(x.key), part = c && rc && rc.last && rc.p.diff > 0 ? x.qty - rc.p.diff : 0;
       const memo = c ? (part ? `이 줄은 ${fmtNum(part)}만 필요 (${fmtNum(x.qty - part)} 넘침)` : "") : rc ? "추천 해제함" : "";
       const vals = [c ? "✔" : "", x.pos, x.name, c ? (part || x.qty) : null, x.qty, memo, x.due ? fmtDate(x.due) : "", x.sdate ? fmtDate(x.sdate) : "", x.so, x.seq, x.cd, x.item, x.spec, x.unit, x.cust, x.custName];
-      const top = i === 0 ? med : thin;
       vals.forEach((v, col) => {
-        const st = { font: F({ color: { rgb: c ? "000000" : "8C8C8C" } }), border: { top, bottom: thin, left: thin, right: thin }, alignment: { vertical: "center", horizontal: [0, 1].includes(col) ? "center" : typeof v === "number" ? "right" : "left" } };
-        if (c && (col === 0 || col === 3)) { st.fill = fill("FFF2CC"); st.font = F({ bold: true, color: { rgb: col === 3 ? "1F4E9E" : "000000" } }); }
-        if (col === 5 && part) st.font = F({ bold: true, color: { rgb: "C65911" } });
-        if (col === 2 && i === 0) st.font = F({ bold: true, color: { rgb: c || G.on.length ? "000000" : "8C8C8C" } });
+        const st = { font: F({ color: { rgb: c ? "000000" : "9A9A9A" } }), border: { top: i === 0 ? grp : line, bottom: line, left: line, right: line }, alignment: { vertical: "center", horizontal: [0, 1, 9, 13].includes(col) ? "center" : typeof v === "number" ? "right" : "left" } };
+        if (c) {
+          if (col === 0) { st.fill = fill("C6EFCE"); st.font = F({ bold: true, sz: 12, color: { rgb: "006100" } }); }
+          if (col === 1 || col === 2) st.font = F({ bold: true });
+          if (col === 3) { st.fill = fill("FFF2CC"); st.font = F({ bold: true, color: { rgb: "1F4E9E" } }); }
+          if (col === 5 && part) st.font = F({ bold: true, color: { rgb: "C65911" } });
+        }
         put(ws, r, col, v, st);
       });
       r++;
@@ -306,13 +323,15 @@ function ordSooXls() {
   }
   ws["!ref"] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: r - 1, c: hdr.length - 1 } });
   ws["!cols"] = W.map((w) => ({ wch: w }));
+  ws["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 8 } }, { s: { r: 1, c: 0 }, e: { r: 1, c: 15 } }];
   ws["!autofilter"] = { ref: XLSX.utils.encode_range({ s: { r: H, c: 0 }, e: { r: r - 1, c: hdr.length - 1 } }) };
-  ws["!rows"] = [{ hpt: 24 }, { hpt: 16 }, { hpt: 8 }, { hpt: 20 }];
+  ws["!rows"] = [{ hpt: 26 }, { hpt: 18 }, { hpt: 6 }, { hpt: 24 }];
+  ws.__freeze = H + 1;
   XLSX.utils.book_append_sheet(wb, ws, "수주 체크");
   // ② 품목별 요약
   const h2 = ["품목명", "공장", "납기", "추가 발주", "클릭 수", "체크할 No", "체크 합계", "상태", "메모"], s2 = {}; let r2 = 0;
   put(s2, r2++, 0, "품목별 클릭 수", { font: F({ sz: 14, bold: true }) }); r2++;
-  h2.forEach((h, c) => put(s2, r2, c, h, { font: F({ bold: true }), fill: fill("F2F2F2"), alignment: { horizontal: "center" }, border: { top: med, bottom: med, left: thin, right: thin } })); r2++;
+  h2.forEach((h, c) => put(s2, r2, c, h, { font: F({ bold: true, color: { rgb: "FFFFFF" } }), fill: fill("2E5C8A"), alignment: { horizontal: "center", vertical: "center" }, border: { top: thin, bottom: thin, left: thin, right: thin } })); r2++;
   const sorted = [...ps].sort((a, b) => (a.take[0] ? a.take[0].pos : 1e9) - (b.take[0] ? b.take[0].pos : 1e9) || a.m.localeCompare(b.m));
   for (const p of sorted) {
     const [cls, t] = ordPickState(p), col = cls === "ok" ? "548235" : cls === "over" ? "C65911" : "C00000";
@@ -322,7 +341,7 @@ function ordSooXls() {
   }
   s2["!ref"] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(r2 - 1, 2), c: h2.length - 1 } });
   s2["!cols"] = [26, 6, 8, 11, 8, 18, 11, 12, 44].map((w) => ({ wch: w }));
-  XLSX.utils.book_append_sheet(wb, s2, "품목별 요약");
+  s2.__freeze = 3; XLSX.utils.book_append_sheet(wb, s2, "품목별 요약");
   return wb;
 }
 // 백데이터: ERP 미납을 공장·납기월별로 품목마다 합친 표 (계장님 작업본의 피벗 시트와 같은 것)
@@ -356,7 +375,7 @@ function ordBind() {
   });
   const sooGo = (e) => { const tr = e.target.closest && e.target.closest("tr[data-go]"); if (!tr || (e.type === "keydown" && e.key !== "Enter")) return false; const g = document.getElementById(tr.dataset.go); if (g) { g.scrollIntoView({ block: "start" }); g.classList.add("flash"); setTimeout(() => g.classList.remove("flash"), 1200); } return true; };
   $("ordOut").addEventListener("keydown", sooGo);
-  $("ordOut").addEventListener("click", (e) => { if (sooGo(e)) return; if (e.target.id === "sooXls") download(new Blob([XLSX.write(ordSooXls(), { type: "array", bookType: "xlsx" })]), safeName(`수주 체크 ${fmtDate(new Date()).slice(5).replace("-", "")}.xlsx`)); });
+  $("ordOut").addEventListener("click", (e) => { if (sooGo(e)) return; if (e.target.id === "sooXls") ordXlsxBlob(ordSooXls()).then((b) => download(b, safeName(`수주 체크 ${fmtDate(new Date()).slice(5).replace("-", "")}.xlsx`))); });
   $("ordOnlyShort").addEventListener("change", renderOrder);
   $("btnOrd").onclick = runOrder;
   bindDrop("dropOrdList", "ordList", "ordListName"); bindDrop("dropOrdErp", "ordErp", "ordErpName");
@@ -372,6 +391,8 @@ function ordDownload() {
   const ws = XLSX.utils.aoa_to_sheet(aoa); styleSheet(ws, aoa.length, hdr.length, 8);
   for (let i = 1; i < aoa.length; i++) if (ms.some((m) => ordQty(ORD.rows[i - 1], m) > 0)) for (let c = hdr.length - ms.length; c < hdr.length; c++) { const a = XLSX.utils.encode_cell({ r: i, c }); if (ws[a]) ws[a].s = { ...ws[a].s, fill: { fgColor: { rgb: YELLOW } } }; }
   XLSX.utils.book_append_sheet(wb, ws, "발주 점검");
+  // 수주 체크는 발주 점검 바로 다음 시트
+  if (ORD.soo) { const w = ordSooXls(); for (const n of w.SheetNames) XLSX.utils.book_append_sheet(wb, w.Sheets[n], n); }
   // 공장·납기월별 추가 발주 목록 (ERP 입력용)
   // 다른 업체 경유 품목(태양단자 등)은 업체 이름을 붙인 시트로 따로
   const main = ORD.vends[0] || "", vs = [main, ...uniq(ORD.rows.map((r) => r.vendor)).filter((v) => v !== main)];
@@ -382,7 +403,6 @@ function ordDownload() {
     const pre = v === main ? "" : v + " ";
     let nm = `${pre}${fac} ${monthLabel(m)} 발주`; if (wb.SheetNames.includes(nm)) nm = `${pre}${fac} ${m} 발주`; XLSX.utils.book_append_sheet(wb, w2, nm.slice(0, 31));
   }
-  if (ORD.soo) { const w = ordSooXls(); for (const n of w.SheetNames) XLSX.utils.book_append_sheet(wb, w.Sheets[n], n); }
   // 백데이터: 공장·납기월별 ERP 미납 합계 시트 + ERP 미납 원본
   for (const p of ordPivot()) {
     const a3 = [["거래처 품목코드", "품목명", "미납수량 합계", "발주수량 합계", "리스트"], ...p.items.map((x) => [x.cd, x.name, x.qty, x.ord || null, x.inList ? "O" : ""])];
@@ -393,7 +413,7 @@ function ordDownload() {
     const a4 = [["Fac", "수주번호", "거래처명", "거래처 품목코드", "품목명", "발주수량", "미납수량", "납기일자"], ...ORD.erp.map((e) => [e.fac, e.so, e.vendor, e.cd, e.name, e.ord || null, e.qty, e.due ? fmtDate(e.due) : ""])];
     const w4 = XLSX.utils.aoa_to_sheet(a4); styleSheet(w4, a4.length, 8, 6); XLSX.utils.book_append_sheet(wb, w4, "ERP 미납 원본");
   }
-  download(new Blob([XLSX.write(wb, { type: "array", bookType: "xlsx" })]), safeName(`${ORD.vends[0] || "업체"} 발주 점검 ${fmtDate(new Date()).slice(5).replace("-", "")}.xlsx`));
+  ordXlsxBlob(wb).then((b) => download(b, safeName(`${ORD.vends[0] || "업체"} 발주 점검 ${fmtDate(new Date()).slice(5).replace("-", "")}.xlsx`)));
 }
 // 업체에 보내는 잔량 일정 확인 메일: 이번 리스트에 필요가 있고 기발주(미납)가 있는 품목, 필요 시점 빠른 순
 function ordMakeMail() {
