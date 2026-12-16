@@ -5,9 +5,9 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="js/core.js?v=16" defer></script>
 <script src="js/config.js?v=8" defer></script>
-<script src="js/inbound.js?v=13" defer></script>
+<script src="js/inbound.js?v=14" defer></script>
 <script src="js/jst_codes.js?v=2" defer></script>
-<script src="js/inbound_jst.js?v=5" defer></script>
+<script src="js/inbound_jst.js?v=6" defer></script>
 <style>
 :root{--bg:#f4f6fa;--card:#fff;--line:#e3e7ee;--txt:#1f2937;--mut:#6b7280;--pri:#2563eb;--pri2:#1d4ed8;--ok:#16a34a;--warn:#d97706;--err:#dc2626;--chip:#eef2ff}
 *{box-sizing:border-box}body{margin:0;font-family:'Aptos','Pretendard Variable',Pretendard,-apple-system,BlinkMacSystemFont,system-ui,'Segoe UI',Roboto,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;text-rendering:optimizeLegibility;letter-spacing:-0.01em;background:var(--bg);color:var(--txt);font-size:14px}
@@ -63,7 +63,7 @@ a.btn{display:inline-block;border-radius:10px;padding:6px 10px;font-size:13px;ba
 .setrow textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;resize:vertical}
 @media(max-width:800px){.setrow{grid-template-columns:1fr}}
 .jstStep{margin-top:12px}.jstMore{margin-top:12px}.jstMore>summary{cursor:pointer}
-.intbl{margin-top:8px}.intbl td,.intbl th{padding:3px 6px}.intbl tr.chg td{background:#fef9c3}.intbl input{border:1px solid var(--line);border-radius:6px;padding:4px 6px}
+.intbl{margin-top:8px}.intbl td,.intbl th{padding:3px 6px}.intbl tr.chg td{background:#fef9c3}.intbl tr.old td{background:#eff6ff}select.facPick{background:#fef9c3;border:1px solid var(--warn);border-radius:6px;padding:2px 4px}.intbl input{border:1px solid var(--line);border-radius:6px;padding:4px 6px}
 </style><link rel="stylesheet" href="css/plain.css?v=5">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><link rel="stylesheet" href="css/font.css?v=1"></head><body>
 <header><h1>📦 입고 파일 만들기</h1><span class="hint">업체가 입고수량을 적어 보낸 엑셀 → 전산에 올리는 엑셀</span><span class="sp"></span>
@@ -90,6 +90,7 @@ a.btn{display:inline-block;border-radius:10px;padding:6px 10px;font-size:13px;ba
    <ul class="hint" style="margin:6px 0;padding-left:18px">
     <li>수량이 「84000미정」처럼 확정이 아니면 입고수량 칸을 비워 둡니다. 확정 수량을 적고 받으세요. 맨 아래 합계 줄은 자동으로 뺍니다.</li>
     <li>공장은 주간 리스트를 먼저 넣으면 그 품목이 있는 공장으로 자동으로 들어갑니다. 안 넣으면 위에서 고른 공장으로 들어갑니다.</li>
+    <li><b>주간 리스트에 없는데 예전에 발주해서 들어오는 품목</b>도 그대로 입고 목록에 넣습니다(「이전 발주분」 표시). 공장은 입고 목록 표의 노란 공장 칸에서 바꿀 수 있고, 이 PC가 품목별로 기억해 다음에는 그 공장으로 넣습니다. 비교표에서는 파란 줄로 따로 보여 주고 차이로 세지 않습니다.</li>
     <li>예상 출하 계산: AIR → 선박 ETD 순서로 쌓아 STOCK을 넘는 곳이 부족일정, 필요 = 수요 − STOCK을 박스 단위로 올림(BALANCE보다 많으면 작은 박스로, 그래도 많으면 BALANCE까지). 부족일정이 빠른 순서.</li>
     <li><a href="note_jst_balju.html#jst" target="_blank" rel="noopener">📘 사진으로 보는 안내</a></li>
    </ul>
