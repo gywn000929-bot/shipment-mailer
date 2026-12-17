@@ -85,11 +85,8 @@ button.plain{border:1px solid var(--line);background:#fff;border-radius:6px;padd
  <p class="lead">누르면 메일 작성기가 그 메일로 맞춰진 채 열립니다. 받은 엑셀·PDF는 열린 화면 <b>아무 곳에나</b> 끌어다 놓으면 바로 만들어집니다.</p>
  <div class="big">
   <a href="index.html?who=kim&mode=mon">📅 월요일 메일<small>남효주가 보낸 "선박 및 에어리스트" 엑셀 → 출하 요청(선박 + 화요일 에어) + KET 긴급 자재</small></a>
-  <a href="index.html?who=kim&mode=wed">✈ 수요일 REMAIN 메일<small>REMAIN 메일 본문의 표를 Ctrl+V → 금요일 에어 메일</small></a>
   <a href="index.html?who=kim&mode=po">📄 주문서 메일<small>주문서 PDF → 업체별 "업체-PO" 메일</small></a>
-  <a href="yeonho.html">🔩 연호 발주 · 점검<small>연호 미납조회 .xls + 선박 및 에어리스트 → 최종발주(발주필요량) · 발주 후 입고 점검 (매크로 없이)</small></a>
   <a href="balju.html">🧮 발주 점검 (KET·경신)<small>선박리스트 + ERP 발주 미납 .xls → 부족·추가 발주 수량 · 잔량 일정 확인 메일</small></a>
-  <a href="ket.html?who=kim">📦 KET 대기건 · 파렛트<small>대기 목록 → 파렛트 번호별 수량 · 합계 · 차이 · 해당 파렛트 자동</small></a>
   <a href="pallet.html?who=kim">🧱 파렛트 수량 취합<small>업체 × 요일 파렛트 수(3 · 3B · 8R) → 단위별 합계 · 양식 시트</small></a>
   <a href="match.html?who=kim">🔎 업체 미납 대사<small>대아 미납 .xls ↔ 업체 수주서 → 불일치 · 납기 지난 미납</small></a>
   <a href="tools.html?who=kim">🧰 작은 도구<small>USD 단가 계산 · 대아산업 픽업 메일 · 미결 트래커</small></a>
@@ -110,13 +107,11 @@ button.plain{border:1px solid var(--line);background:#fff;border-radius:6px;padd
   <li><input type="checkbox" data-k="2-0"><span>월요일 메일에 <b>회신이 없는 업체</b>를 확인합니다.</span></li>
   <li><input type="checkbox" data-k="2-1"><span><b>에어 인보이스</b>가 나오면 검토 메일을 보냅니다(직접).</span></li>
  </ul></div>
- <div class="day" data-day="3"><h3>수요일 <small>금요일 에어 메일 보내는 날</small></h3><ul>
-  <li><input type="checkbox" data-k="3-0"><span>남효주의 <b>"금주 금요일 에어 REMAIN 리스트"</b> 메일을 엽니다.</span></li>
-  <li><input type="checkbox" data-k="3-1"><span>본문 표를 맨 윗줄(FAC, Item cd …)부터 끝까지 복사(Ctrl+C) → 메일 작성기 화면에서 <b>Ctrl+V</b>. 첨부 엑셀이 있으면 끌어다 놓아도 됩니다. <a class="go" href="index.html?who=kim&mode=wed">수요일 REMAIN 메일</a></span></li>
-  <li><input type="checkbox" data-k="3-2"><span>제목 끝 <b>(금요일 에어)</b>, 입고 요망일이 금요일인지 보고 보냅니다.</span></li>
+ <div class="day" data-day="3"><h3>수요일 <small>정해진 메일 없는 날</small></h3><ul>
+  <li><input type="checkbox" data-k="3-9"><span>월요일 메일에 아직 <b>회신이 없는 업체</b>가 있으면 챙깁니다.</span></li>
  </ul></div>
  <div class="day" data-day="4"><h3>목요일 <small>빠진 것 챙기기</small></h3><ul>
-  <li><input type="checkbox" data-k="4-0"><span>금요일 에어 메일에 <b>회신이 없는 업체</b>를 확인합니다.</span></li>
+  <li><input type="checkbox" data-k="4-0"><span>아직 <b>회신이 없는 업체</b>가 있는지 확인합니다.</span></li>
   <li><input type="checkbox" data-k="4-1"><span>나온 <b>주문서 PDF</b>가 있으면 주문서 메일을 보냅니다. <a class="go" href="index.html?who=kim&mode=po">주문서 메일</a></span></li>
  </ul></div>
  <div class="day" data-day="5"><h3>금요일 <small>에어 입고일 · 에어 컨펌</small></h3><ul>

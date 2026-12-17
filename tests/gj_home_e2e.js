@@ -7,6 +7,7 @@
 //  4) 발주 점검 ①·연호 ②·업체별 품목·리스트 비교 「전」 칸에 보관한 리스트가 들어간다
 //  5) 메일 작성기 선박리스트 칸에 리스트가 아닌 엑셀을 넣으면 칸 안에 안내가 나온다
 //  6) 이번 주 진행 표에 카드마다 줄이 있다
+//  7) 계장님 할 일 화면·모든 도구 목록에 남효주만 하는 일(수요일 에어 메일·KET 대기건·연호)이 없다
 const { chromium } = require("playwright");
 const { spawn } = require("child_process");
 const path = require("path");
@@ -103,9 +104,19 @@ async function waitMails(page) { await page.waitForFunction(() => typeof RESULT 
     must(rows.some((r) => /발주 점검/.test(r) && /리스트만 넣음/.test(r)), "발주 점검 리스트만 넣음 표시");
     must(!rows.some((r) => /연호|KET 대기건|수요일 금요일 에어/.test(r)), "계장님 홈: 남효주만 하는 카드(수요일 에어 메일·KET 대기건·연호) 없음");
     must(!(await h.$$eval(".tile", (x) => x.map((t) => t.id))).some((id) => ["c_wed", "c_ket", "c_yh"].includes(id)), "계장님 홈: 남효주만 하는 카드 타일 없음");
+    const toolsK = await h.$$eval("#allTools a", (x) => x.map((a) => a.getAttribute("href") + " " + a.textContent));
+    must(toolsK.length > 10 && !toolsK.some((t) => /yeonho\.html|ket\.html|REMAIN/.test(t)), "계장님 모든 도구: 연호·KET 대기건·수요일 REMAIN 없음");
     await h.goto(BASE + "gj/index.html?who=nam");
     const rowsN = await h.$$eval("#prog tr", (x) => x.map((r) => r.textContent));
     must(rowsN.some((r) => /연호/.test(r) && /했음/.test(r)), "남효주 홈: 연호 했음 표시");
+    const toolsN = await h.$$eval("#allTools a", (x) => x.map((a) => a.getAttribute("href")));
+    must(toolsN.some((t) => /yeonho\.html/.test(t)) && toolsN.some((t) => /ket\.html/.test(t)), "남효주 모든 도구: 연호·KET 대기건 그대로");
+    // 계장님 이번 주 할 일 화면들
+    for (const u of ["gj/today.html", "gj/away.html", "gj/print.html", "kim.html", "kim-print.html"]) {
+      await h.goto(BASE + u); await h.waitForTimeout(300);
+      const tx = await h.evaluate(() => document.body.innerText), hr = await h.$$eval("a", (x) => x.map((a) => a.getAttribute("href") || ""));
+      must(!/REMAIN|대기건|파렛트 번호|금요일 에어 메일|연호 발주/.test(tx) && !hr.some((x) => /mode=wed|ket\.html|yeonho\.html/.test(x)), u + ": 수요일 에어 메일·KET 대기건·연호 없음");
+    }
     if (SHOT) await h.screenshot({ path: SHOT + "/home_after.png", fullPage: true });
     await c.close();
 

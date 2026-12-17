@@ -2,7 +2,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <script src="../js/xlsfix.js?v=1"></script>
-<link rel="stylesheet" href="gj.css?v=4"><script src="gj.js?v=8"></script>
+<link rel="stylesheet" href="gj.css?v=4"><script src="gj.js?v=9"></script>
 <style>.doc{background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px 26px;max-width:820px}.doc h2{font-size:20px;margin:0 0 4px}.doc h3{font-size:15px;margin:16px 0 6px;border-left:4px solid var(--navy2);padding-left:8px}.doc ul{margin:4px 0;padding-left:20px}.doc li{margin:3px 0}
 @media print{.doc{border:0;padding:0;max-width:none}.top,nav.gn,footer.gf{display:none!important}}</style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><link rel="stylesheet" href="../css/font.css?v=1"></head><body>
@@ -22,7 +22,7 @@ const KEY = "gj_away_v1", S = lsG.get(KEY, {});
 const today = new Date(); $g("from").value = S.from || ymdG(addD(mondayG(today), 7)); $g("to").value = S.to || ymdG(addD(mondayG(today), 11));
 ["who", "call", "extra"].forEach((id) => { if (S[id]) $g(id).value = S[id]; });
 const SITE = "https://gywn000929-bot.github.io/shipment_mailer-/";
-const TOOLS = { mon: ["월요일 메일", "index.html?who=kim&mode=mon"], wed: ["수요일 메일", "index.html?who=kim&mode=wed"], po: ["주문서 메일", "index.html?who=kim&mode=po"], ket: ["KET 대기건", "ket.html?who=kim"], pal: ["파렛트 수량 취합", "pallet.html?who=kim"], air: ["에어 컨펌 도우미", "https://gywn000929-bot.github.io/air-confirm/"], diff: ["리스트 비교", "gj/diff.html"] };
+const TOOLS = { mon: ["월요일 메일", "index.html?who=kim&mode=mon"], po: ["주문서 메일", "index.html?who=kim&mode=po"], pal: ["파렛트 수량 취합", "pallet.html?who=kim"], air: ["에어 컨펌 도우미", "https://gywn000929-bot.github.io/air-confirm/"], diff: ["리스트 비교", "gj/diff.html"] };
 function render() {
   ["from", "to", "who", "call", "extra"].forEach((id) => { S[id] = $g(id).value; }); lsG.set(KEY, S);
   const a = new Date($g("from").value + "T00:00"), b = new Date($g("to").value + "T00:00"), who = $g("who").value.trim() || "〔대신할 분〕";

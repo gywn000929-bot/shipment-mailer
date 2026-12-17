@@ -2,7 +2,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <script src="../js/xlsfix.js?v=1"></script>
-<link rel="stylesheet" href="gj.css?v=4"><script src="gj.js?v=8"></script><script src="../js/weekfile.js?v=2"></script>
+<link rel="stylesheet" href="gj.css?v=4"><script src="gj.js?v=9"></script><script src="../js/weekfile.js?v=2"></script>
 <style>
 .wdrop{border:2px dashed #b9c7dc;border-radius:12px;padding:14px 16px;background:#f8fafd;cursor:pointer;color:var(--mut)}
 .wdrop.over{background:var(--sky);border-color:var(--navy2)}.wdrop.has{border-style:solid;border-color:var(--ok);background:var(--okbg);color:var(--txt)}
@@ -51,9 +51,9 @@ gjHeader("홈", "오늘 할 일 · 바로 만들기 · 모든 도구");
 const WHO = (() => { const q = new URLSearchParams(location.search).get("who"); if (q === "kim" || q === "nam") return q; try { return localStorage.getItem("mailmaker_cfg") === "config_kim.xlsx" ? "kim" : "nam"; } catch (e) { return "nam"; } })();
 const W_Q = (h) => h + (WHO === "kim" ? (h.includes("?") ? "&" : "?") + "who=kim" : "");
 const ALL_TOOLS = [
-  ["index.html", "📮 메일 작성기", "월요일 메일 · 수요일 REMAIN · 주문서 메일"], ["list.html", "📋 주간 리스트 만들기", "F1·F2·F5 요청 파일 → 선박 및 에어리스트"],
+  ["index.html", "📮 메일 작성기", WHO === "kim" ? "월요일 메일 · 주문서 메일" : "월요일 메일 · 수요일 REMAIN · 주문서 메일"], ["list.html", "📋 주간 리스트 만들기", "F1·F2·F5 요청 파일 → 선박 및 에어리스트"],
   ["inbound.html", "📥 입고 파일 만들기", "리스트 → 전산 입고용 엑셀"], ["balju.html", "🧮 발주 점검", "선박리스트 + ERP 미납 → 추가 발주"],
-  ["gyejang.html", "📨 리스트 공유 메일", "월요일 리스트 · 에어 업데이트 · 수요일 REMAIN"], ["check.html", "📝 수주 등록 확인", "주문서 ↔ 수주현황 · 지난주 PO 점검"],
+  ["gyejang.html", "📨 리스트 공유 메일", WHO === "kim" ? "월요일 리스트 · 에어 업데이트" : "월요일 리스트 · 에어 업데이트 · 수요일 REMAIN"], ["check.html", "📝 수주 등록 확인", "주문서 ↔ 수주현황 · 지난주 PO 점검"],
   ["chulgo.html", "🚢 출고 점검", "출고 내역 ↔ 리스트"], [WHO === "kim" ? "kim.html" : "my.html", "📅 이번 주 할 일", "요일별 할 일 · 담당 업체"],
   ["yeonho.html", "🔩 연호 발주 · 점검", "연호 미납조회 + 리스트 → 최종발주"], ["ket.html", "📦 KET 대기건 · 파렛트", "대기 목록 → 파렛트별 수량"],
   ["pallet.html", "🧱 파렛트 수량 취합", "업체 × 요일 → 단위별 합계"], ["stock.html", "📋 재고 리스트 만들기", "ERP 출고 → 연호 재고리스트 양식"], ["match.html", "🔎 업체 미납 대사", "대아 미납 ↔ 업체 수주서"],
@@ -61,7 +61,9 @@ const ALL_TOOLS = [
   ["mailbox.html", "✉ 메일 문구 보관함", "양식 + 표 붙여넣기 → 본문"],
   ["tools.html", "🧰 작은 도구", "USD 단가 · 픽업 메일 · 미결 트래커"], ["monthly.html", "📈 차월 선박 요청 현황", "월말 보고 표 · 메일"],
 ];
-$g("allTools").innerHTML = ALL_TOOLS.map(([h, t, d]) => `<a class="tile" href="${TOOL(W_Q(h))}"><b>${t}</b><span>${escG(d)}</span></a>`).join("");
+/* 남효주만 쓰는 도구(연호 · KET 대기건)는 계장님 PC 목록에서 뺌 */
+const NAM_ONLY = ["yeonho.html", "ket.html"];
+$g("allTools").innerHTML = ALL_TOOLS.filter(([h]) => WHO !== "kim" || !NAM_ONLY.includes(h)).map(([h, t, d]) => `<a class="tile" href="${TOOL(W_Q(h))}"><b>${t}</b><span>${escG(d)}</span></a>`).join("");
 const DESC = {
   "today.html": "요일마다 할 일 체크. 오늘 요일이 맨 위에 나옵니다",
   "mails.html": "업체 이름·주차만 고르면 채워지는 메일 문안 12가지",
@@ -103,7 +105,7 @@ const now = new Date(), d = now.getDay();
 const TODAY = { 1: ["출하 요청 메일 보내는 날", "위 「이번 주 리스트」에 남효주가 보낸 리스트 엑셀을 한 번 넣고 📅 월요일 메일을 누르세요. KET 긴급 자재 메일도 같이 나옵니다."],
   2: ["화요일 에어 입고일", "월요일 메일에 회신이 없는 업체를 확인하고, 에어 인보이스가 나오면 검토합니다."],
   3: ["정해진 메일 없는 날", "남은 회신이나 나온 주문서가 있으면 챙깁니다."],
-  4: ["빠진 것 챙기는 날", "금요일 에어 메일 회신 확인, 나온 주문서 PDF로 주문서 메일."],
+  4: ["빠진 것 챙기는 날", "회신이 없는 업체를 확인하고, 나온 주문서 PDF로 주문서 메일을 보냅니다."],
   5: ["금요일 에어 입고 · 에어 컨펌", "에어 컨펌 도우미로 컨펌합니다."],
   0: ["쉬는 날", "다음 주 월요일 메일은 남효주의 리스트 메일이 오면 만듭니다."], 6: ["쉬는 날", "다음 주 월요일 메일은 남효주의 리스트 메일이 오면 만듭니다."] };
 
