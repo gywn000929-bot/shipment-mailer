@@ -69,6 +69,9 @@
   }[PAGE] || []) : ({
     "index.html": [{ zone: "#dropShip", input: "#ship", from: "mon", keep: true, warn: true }, { zone: "#dropOrdList", input: "#ordList", from: "ord", keep: true, warn: true }],
     "yeonho.html": [{ zone: '.drop[data-k="list"]', input: '.drop[data-k="list"] input', from: "yh", keep: true, warn: false }],
+    // 입고 파일: 업체 회신 엑셀도 같은 머리줄이라 여기 넣은 파일은 보관하지 않는다(keep:false). 리스트를 넣으면 업체별로 나뉘어 요청 수량이 채워진다
+    "inbound.html": [{ zone: "#dropIn", input: "#inFiles", from: "inb", keep: false, warn: false, label: "↺ 이번 주 리스트 넣기 (업체별로 나눠 줌)" },
+      { zone: "#jstWeeklyRow", input: "#jstWeekly", from: "jst", keep: false, warn: false, label: "↺ 이번 주 리스트 넣기" }],
   }[PAGE] || []);
 
   function bar(spot) {
@@ -76,7 +79,7 @@
     let b = z.querySelector(".wfBar");
     if (!b) {
       b = document.createElement("div"); b.className = "wfBar";
-      b.style.cssText = "margin-top:8px;font-size:13px;line-height:1.5;text-align:left";
+      b.style.cssText = "margin-top:8px;font-size:13px;line-height:1.5;text-align:left;flex-basis:100%";   // 줄(.row) 안에 있어도 한 줄을 다 쓰게
       // 칸을 누르면 파일 고르는 창이 열리므로, 이 안의 클릭은 칸까지 올라가지 않게 막는다
       b.addEventListener("click", (e) => { if (e.target.closest("button")) { e.preventDefault(); e.stopPropagation(); } });
       z.appendChild(b);
@@ -135,6 +138,7 @@
     if (new URLSearchParams(location.search).get("wf") === "1" && info()) {
       const seen = (s) => document.querySelector(s.input) && document.querySelector(s.zone) && document.querySelector(s.zone).offsetParent !== null;
       const spot = SPOTS.find((s) => s.auto && seen(s)) || SPOTS.find((s) => s.keep && seen(s)) || SPOTS.find((s) => s.keep);
+      if (!spot) return;
       let n = 0; const go = () => { const ready = typeof CONFIG === "undefined" || !!CONFIG; if (ready || ++n > 60) use(spot); else setTimeout(go, 250); };
       setTimeout(go, 300);
     }

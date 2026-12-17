@@ -1,0 +1,118 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>요청·입고 대조</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<script src="../js/xlsfix.js?v=1"></script>
+<link rel="stylesheet" href="gj.css?v=4"><script src="gj.js?v=8"></script><script src="../js/weekfile.js?v=2" defer></script>
+<style>.drop{border:2px dashed #b9c7dc;border-radius:12px;padding:14px;text-align:center;color:var(--mut);background:#f8fafd;cursor:pointer}.drop.over{background:var(--sky);border-color:var(--navy2)}
+td.n{text-align:right}#tbl tr.k0 td:first-child{border-left:4px solid #f59e0b}#tbl tr.k1 td:first-child{border-left:4px solid var(--ok)}#tbl tr.k2 td:first-child,#tbl tr.k3 td:first-child{border-left:4px solid var(--err)}#tbl tr.k4 td:first-child{border-left:4px solid #9ca3af}
+#tbl tr.k2 td.d,#tbl tr.k3 td.d{color:var(--err);font-weight:700}#tbl tr.vh td{background:#f3f6fb;font-weight:700}</style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><link rel="stylesheet" href="../css/font.css?v=1"></head><body>
+<main>
+<section class="card"><h2>요청·회신·입고 대조 <small id="cnt"></small></h2>
+ <p class="lead">이번 주 리스트의 요청 수량과, 입고 파일 만들기에 넣은 업체 회신(입고 수량)을 품목마다 나란히 봅니다. 모자라거나 남는 품목만 골라 볼 수 있습니다.</p>
+ <div class="row"><label>주</label><input type="date" id="wk">
+  <select id="flt"><option value="">전부</option><option value="23">부족·초과만</option><option value="0">회신 없는 품목만</option><option value="4">리스트에 없는 품목만</option></select>
+  <input type="search" id="q" placeholder="업체·품번·품명 찾기" style="flex:1;min-width:180px">
+  <button class="sm" id="xl">📥 엑셀로 받기</button></div>
+ <div class="drop" id="drop"><b>선박 및 에어리스트 엑셀</b>을 여기에 끌어다 놓거나 클릭 <small>(지난 주를 볼 때나, 이번 주 리스트가 이 PC에 없을 때)</small><br><small id="fname">아직 없음</small></div>
+ <input type="file" id="file" accept=".xlsx,.xls" hidden>
+ <div class="hint" id="src"></div>
+ <div class="tw"><table id="tbl"></table></div>
+ <div class="hint">회신 수량은 <a href="../inbound.html">📦 입고 파일 만들기</a>에 업체 회신 엑셀을 넣거나 메일 본문 표를 붙여 넣으면 이 PC에 자동으로 남습니다. 넣은 파일은 이 PC 밖으로 나가지 않습니다.</div>
+</section>
+</main>
+<script>
+gjHeader("요청·입고 대조", "리스트 요청 수량 ↔ 업체 회신 입고 수량");
+const TRK = "gj_track_v1", RPK = "gj_replies_v1", RP_ST = ["회신 대기", "회신 받음", "일부 불가", "전체 불가", "전화로 확인"];
+const KS = ["회신 없음", "일치", "부족", "초과", "리스트에 없음"];
+const vk = (v) => String(v ?? "").replace(/\s+/g, "").toUpperCase();
+const n0 = (n) => n == null ? "" : Number(n).toLocaleString();
+let LIST = null, LNAME = "", ROWS = [], VMAP = null;
+const NOV = (v) => !v || /^\((업체 칸 없음|미지정|업체를 모르는 품목)\)$/.test(v);
+/* 업체 칸이 없는 리스트(예전 양식)는 설정 파일의 품목지정·MAKER로 업체를 붙인다 (메일 작성기와 같은 규칙) */
+async function loadVmap() {
+  try { const c = await gjVendors(), item = {}, maker = {};
+    for (const r of c.all) for (const m of String(r["MAKER"] || "").split(/[,;\n]/).map((x) => x.trim().toUpperCase()).filter(Boolean)) if (!(m in maker)) maker[m] = String(r["업체"]).trim();
+    const wb = XLSX.read(await (await fetch(TOOL("config_kim.xlsx"), { cache: "no-store" })).arrayBuffer(), { type: "array" });
+    if (wb.Sheets["품목지정"]) for (const r of XLSX.utils.sheet_to_json(wb.Sheets["품목지정"], { defval: "" })) { const cd = vk(r["ITEM CD"]), v = String(r["업체"] || "").trim(); if (cd && v) item[cd] = v; }
+    VMAP = { item, maker };
+  } catch (e) { console.error(e); VMAP = { item: {}, maker: {} }; }
+}
+const vendOf = (r) => !NOV(r.v) ? r.v : (VMAP && (VMAP.item[vk(r.cd)] || VMAP.maker[String(r.mk || "").trim().toUpperCase()])) || "(업체를 모르는 품목)";
+$g("wk").value = ymdG(mondayG(new Date()));
+const wk = () => ymdG(mondayG(new Date($g("wk").value + "T00:00")));
+
+/* 리스트(선박: 첫 ETD 칸 = 이번 요청, 에어: Purchase request) + 회신(입고 수량)을 업체·품번으로 맞춘다 */
+function build() {
+  const T = (lsG.get(TRK, {})[wk()] || { items: {} }).items, RP = (lsG.get(RPK, {})[wk()] || { rows: [] }).rows;
+  const out = [], byKey = new Map(), replied = new Set();
+  if (LIST) {
+    const e0 = LIST.etd[0] || "";
+    for (const r of LIST.S) out.push({ v: vendOf(r), kind: "선박", etd: e0, fac: r.fac, cd: r.cd, mk: r.mk, nm: r.nm, req: r.q[0] || 0, recv: null, got: false });
+    for (const r of LIST.A) out.push({ v: vendOf(r), kind: "에어", etd: r.ne ? `NEED ETD ${r.ne}` : "", fac: r.fac, cd: r.cd, mk: r.mk, nm: r.nm, req: gjNum(r.req), recv: null, got: false });
+    out.forEach((r) => { for (const k of [vk(r.v) + "|" + vk(r.cd), "*|" + vk(r.cd)]) { if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(r); } });
+  }
+  for (const it of Object.values(T)) {
+    replied.add(vk(it.v));
+    for (const t of it.rows || []) {
+      const c = (byKey.get(vk(it.v) + "|" + vk(t.cd)) || []).concat((byKey.get("*|" + vk(t.cd)) || []).filter((r) => NOV(r.v)));   // 업체를 모르는 줄은 품번만으로
+      const hit = c.find((r) => !r.got && r.req === t.req) || c.find((r) => !r.got);
+      if (hit) { hit.recv = t.recv; hit.got = true; hit.file = it.file; hit.v = it.v; continue; }
+      out.push({ v: it.v, kind: "", etd: it.etd, fac: t.fac, cd: t.cd, mk: t.maker, nm: t.nm, req: t.req, recv: t.recv, got: true, file: it.file, extra: true });
+    }
+  }
+  for (const r of out) {
+    r.diff = r.got && r.recv != null ? r.recv - (r.req || 0) : null;
+    r.k = r.extra && LIST ? 4 : !r.got || r.recv == null ? 0 : r.diff === 0 ? 1 : r.diff < 0 ? 2 : 3;
+    const rp = RP.find((x) => vk(x.v) === vk(r.v));
+    r.vs = replied.has(vk(r.v)) ? "회신 받음" : rp ? RP_ST[rp.s] : "회신 대기";
+    r.miss = replied.has(vk(r.v)) && !r.got;
+  }
+  out.sort((a, b) => a.v.localeCompare(b.v, "ko") || a.kind.localeCompare(b.kind, "ko"));
+  return out;
+}
+function render() {
+  ROWS = build();
+  const f = $g("flt").value, q = $g("q").value.trim().toUpperCase();
+  const rows = ROWS.filter((r) => (!f || f.includes(String(r.k))) && (!q || [r.v, r.cd, r.nm, r.mk].some((x) => String(x || "").toUpperCase().includes(q))));
+  const c = KS.map((_, k) => ROWS.filter((r) => r.k === k).length);
+  $g("cnt").textContent = `${weekText(new Date(wk() + "T00:00"))} · 품목 ${ROWS.length} · 일치 ${c[1]} · 부족 ${c[2]} · 초과 ${c[3]} · 회신 없음 ${c[0]}${c[4] ? ` · 리스트에 없음 ${c[4]}` : ""}`;
+  const nT = Object.keys((lsG.get(TRK, {})[wk()] || { items: {} }).items).length;
+  $g("src").textContent = `${LIST ? `리스트: ${LNAME}` : "리스트가 아직 없습니다. 위에 넣으면 회신이 없는 품목까지 보입니다."} · 이 주에 넣은 업체 회신 ${nT}건`;
+  if (!rows.length) { $g("tbl").innerHTML = `<tr><td class="muted">${ROWS.length ? "고른 조건에 맞는 품목이 없습니다." : "아직 볼 것이 없습니다. 리스트를 넣거나, 입고 파일 만들기에 업체 회신을 넣어 주세요."}</td></tr>`; return; }
+  let last = "", h = `<tr><th>공장</th><th>구분</th><th>품번</th><th>MAKER</th><th>품명</th><th>요청</th><th>입고 수량</th><th>차이</th><th>상태</th></tr>`;
+  for (const r of rows) {
+    if (r.v !== last) { last = r.v; h += `<tr class="vh"><td colspan="9">${escG(r.v)} <span class="hint">${escG(r.vs)}</span></td></tr>`; }
+    h += `<tr class="k${r.k}"><td>${escG(r.fac)}</td><td>${escG(r.kind)}${r.etd ? `<br><span class="hint">${escG(r.etd)}</span>` : ""}</td><td>${escG(r.cd)}</td><td>${escG(r.mk)}</td><td>${escG(r.nm)}</td>`
+      + `<td class="n">${n0(r.req)}</td><td class="n">${r.got ? n0(r.recv) : ""}</td><td class="n d">${r.diff ? (r.diff > 0 ? "+" : "") + n0(r.diff) : ""}</td><td>${KS[r.k]}${r.miss ? `<br><span class="hint">회신 파일에 이 품번이 없음</span>` : ""}</td></tr>`;
+  }
+  $g("tbl").innerHTML = h;
+}
+async function useFile(f, from) {
+  try { LIST = gjParseList(XLSX.read(await f.arrayBuffer(), { type: "array", cellDates: true })); LNAME = f.name + (from ? ` (${from})` : ""); $g("fname").textContent = LNAME; render(); }
+  catch (e) { console.error(e); gjToast(`${f.name}: ${e.message || "읽지 못했습니다"}`); }
+}
+$g("drop").onclick = () => $g("file").click();
+$g("file").onchange = (e) => { const f = e.target.files[0]; if (f) useFile(f); e.target.value = ""; };
+["dragover", "dragenter"].forEach((t) => $g("drop").addEventListener(t, (e) => { e.preventDefault(); $g("drop").classList.add("over"); }));
+["dragleave", "drop"].forEach((t) => $g("drop").addEventListener(t, (e) => { e.preventDefault(); $g("drop").classList.remove("over"); }));
+$g("drop").addEventListener("drop", (e) => { const f = e.dataTransfer.files[0]; if (f) useFile(f); });
+["wk", "flt", "q"].forEach((id) => $g(id).addEventListener("input", render));
+$g("xl").onclick = () => {
+  if (!ROWS.length) { gjToast("받을 내용이 없습니다"); return; }
+  const hd = ["업체", "구분", "ETD", "공장", "품번", "MAKER", "품명", "요청", "입고 수량", "차이", "상태", "회신 파일"];
+  const ws = XLSX.utils.aoa_to_sheet([hd, ...ROWS.map((r) => [r.v, r.kind, r.etd, r.fac, r.cd, r.mk, r.nm, r.req ?? "", r.got && r.recv != null ? r.recv : "", r.diff ?? "", KS[r.k], r.file || ""])]);
+  ws["!cols"] = [14, 6, 14, 6, 16, 12, 28, 10, 10, 10, 12, 30].map((w) => ({ wch: w }));
+  const fill = ["FFF7E6", "E8F5E9", "FDECEC", "FDECEC", "F1F3F5"];
+  hd.forEach((_, c) => { const a = XLSX.utils.encode_cell({ r: 0, c }); ws[a].s = { font: { bold: true }, fill: { fgColor: { rgb: "DCE6F2" } } }; });
+  ROWS.forEach((r, i) => hd.forEach((_, c) => { const a = XLSX.utils.encode_cell({ r: i + 1, c }); if (!ws[a]) return; ws[a].s = { fill: { fgColor: { rgb: fill[r.k] } } }; if (c >= 7 && c <= 9) ws[a].s.numFmt = "#,##0"; }));
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "요청·입고 대조"); gjDownload(wb, `요청입고대조_${wk().replace(/-/g, "")}.xlsx`);
+};
+/* 이번 주 리스트가 이 PC에 보관돼 있으면 바로 쓴다 (weekfile.js는 defer라 DOMContentLoaded에서) */
+window.addEventListener("DOMContentLoaded", async () => {
+  await loadVmap();
+  try { if (window.WeekFile && wk() === WeekFile.thisWk()) { const f = await WeekFile.load(); if (f) { await useFile(f, "이 PC에 보관한 이번 주 리스트"); return; } } } catch (e) { console.error(e); }
+  render();
+});
+</script>
+</body></html>

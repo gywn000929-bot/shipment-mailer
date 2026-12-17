@@ -488,6 +488,17 @@ function renderBuild() {
       + `<div class="hint">B-R이 음수(부족)인 품목: 선박 ${o.ship.filter((r) => r.br < 0).length}줄 / 에어 ${o.air.filter((r) => r.br < 0).length}줄 · BALANCE를 못 찾은 품목: 선박 ${o.ship.filter((r) => r.bal == null).length}줄</div>`;
   }
 }
+// 만든 리스트를 이 PC에 「이번 주 리스트」로 보관 → 메일 작성기·입고 파일·발주 점검·연호 등에서 「↺ 이번 주 리스트 넣기」로 다시 넣을 수 있다.
+// 보관에 실패해도 리스트 만들기·받기는 그대로 된다. 고쳐서 보낸 리스트를 메일 작성기에 넣으면 그 파일로 바뀐다.
+async function keepWeekList() {
+  const el = $("bdKept"); if (el) el.textContent = "";
+  if (!BUILD.out || !window.WeekFile) return;
+  try {
+    const name = listFileName();
+    await WeekFile.save(new File([await listBytes()], name, { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), "list");
+    if (el) el.textContent = `📌 「${name}」을 이 PC에 이번 주 리스트로 보관했습니다. 메일 작성기·입고 파일 화면의 「↺ 이번 주 리스트 넣기」로 바로 넣을 수 있어요. (엑셀에서 고쳐서 보낸 리스트가 있으면, 그 파일을 메일 작성기에 넣을 때 그 파일로 바뀝니다)`;
+  } catch (e) { console.error(e); }
+}
 function bindBuild() {
   bindDrop("dropBuild", "bdFiles", "bdName");
   $("bdFiles").addEventListener("change", () => addBuildFiles([...$("bdFiles").files]));
@@ -502,7 +513,8 @@ function bindBuild() {
     if (t.dataset.b == null) return; BUILD.inputs[+t.dataset.b].slot = t.value; BUILD.out = null; renderBuild(); });
   $("btnBuildClear").onclick = () => { BUILD.inputs = []; BUILD.out = null; $("bdFiles").value = ""; $("bdName").textContent = "아직 없음"; $("dropBuild").classList.remove("has"); renderBuild(); };
   $("btnBuild").onclick = () => { try { buildLists(); } catch (e) { console.error(e); toast(String(e.message || e)); BUILD.out = null; } renderBuild();
-    if (BUILD.out && typeof recordShipLog === "function") { try { recordShipLog(BUILD.out); } catch (e) { console.error(e); } } };   // 차월 선박 요청 현황(monthly.html)용 기록. 실패해도 리스트 만들기에는 영향 없음
+    if (BUILD.out && typeof recordShipLog === "function") { try { recordShipLog(BUILD.out); } catch (e) { console.error(e); } }   // 차월 선박 요청 현황(monthly.html)용 기록. 실패해도 리스트 만들기에는 영향 없음
+    keepWeekList(); };
   $("btnBuildDl").onclick = async () => { download(new Blob([await listBytes()]), listFileName()); if (typeof workLog === "function") workLog("list", listFileName(), `주간 리스트: ${listFileName().replace(/\.xlsx$/, "")}`); };
   $("btnBuildUse").onclick = async () => {   // 만든 리스트를 메일 작성기 화면으로 넘긴다 (이 PC의 브라우저 안에서만 전달)
     try {

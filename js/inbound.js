@@ -82,6 +82,7 @@ function replyOf(it) {
 function syncReplies() {
   const got = INB.items.filter((it) => it.vendor && it.vendor !== "(거래처 없음)" && it.rows.some((r) => r.recv != null));
   INB.synced = [];
+  saveTrack(got);
   if (!got.length) return;
   const D = store.get(RP_KEY, {}), wk = inbWeek(), W = D[wk] || (D[wk] = { rows: [] });
   for (const it of got) {
@@ -92,6 +93,16 @@ function syncReplies() {
     INB.synced.push({ v: it.vendor, s: RP_ST[row.s] });
   }
   store.set(RP_KEY, D);
+}
+/* 요청·회신·입고 대조(gj/track.html)용: 회신 수량이 있는 업체 파일을 주별로 남긴다. 화면을 비워도 지우지 않는다(최근 8주만 둠) */
+const TRK_KEY = "gj_track_v1";
+function saveTrack(got) {
+  if (!got.length) return;
+  const D = store.get(TRK_KEY, {}), wk = inbWeek(), W = D[wk] || (D[wk] = { items: {} });
+  for (const it of got) W.items[`${it.vendor}|${it.etd || ""}`] = { v: it.vendor, etd: it.etd || "", file: it.file, at: new Date().toISOString(),
+    rows: it.rows.map((r) => ({ fac: r.fac, cd: r.cd, maker: r.maker, nm: r.nm, req: r.req, recv: r.recv })) };
+  const ks = Object.keys(D).sort(); while (ks.length > 8) delete D[ks.shift()];
+  store.set(TRK_KEY, D);
 }
 function syncInfo() {
   const a = INB.synced || []; if (!a.length) return "";
@@ -150,6 +161,7 @@ function bindInbound() {
     if (typeof workLog === "function") INB.items.forEach((it) => workLog("inbound", it.vendor || it.file, `${it.vendor || it.file} 입고 파일 (${it.rows.length}줄)`));
   };
   if (typeof bindJst === "function") bindJst();
+  if (typeof bindPaste === "function") bindPaste();   // 메일 본문 표 붙여넣기 (inbound_paste.js)
   renderInbound();
 }
 async function initInbound() {

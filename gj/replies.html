@@ -2,14 +2,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <script src="../js/xlsfix.js?v=1"></script>
-<link rel="stylesheet" href="gj.css?v=4"><script src="gj.js?v=7"></script>
+<link rel="stylesheet" href="gj.css?v=4"><script src="gj.js?v=8"></script>
 <style>#tbl select{padding:4px 6px}#tbl input[type=text]{width:100%;padding:4px 6px}#tbl tr.s0 td:first-child{border-left:4px solid #f59e0b}#tbl tr.s1 td:first-child{border-left:4px solid var(--ok)}#tbl tr.s2 td:first-child,#tbl tr.s3 td:first-child{border-left:4px solid var(--err)}#tbl tr.s4 td:first-child{border-left:4px solid var(--navy2)}</style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><link rel="stylesheet" href="../css/font.css?v=1"></head><body>
 <main>
 <section class="card"><h2>출하 요청 회신 추적 <small id="cnt"></small></h2>
  <p class="lead">이번 주 출하 요청을 보낸 업체마다 회신 상태를 적어 둡니다. 화·목요일에 「회신 대기」만 보면 연락할 곳이 바로 보입니다.</p>
  <div class="row"><label>주</label><input type="date" id="wk"><select id="flt"><option value="">전부</option><option value="0">회신 대기만</option><option value="23">불가 있는 곳만</option></select>
-  <button class="sm" id="fromHist">이번 주 보낸 메일에서 불러오기</button><button class="sm" id="fromCfg">담당 업체 전부 넣기</button><button class="sm" id="addOne">+ 업체 하나</button></div>
+  <button class="sm" id="fromHist">이번 주 보낸 메일에서 불러오기</button><button class="sm" id="fromCfg">담당 업체 전부 넣기</button><button class="sm" id="addOne">+ 업체 하나</button><a class="btn sm" href="track.html">🧾 품목별 요청·입고 대조</a></div>
  <div class="tw"><table id="tbl"></table></div>
 </section>
 <section class="card"><h2>공유용 요약 <small>남효주·태국에 회신 현황을 알릴 때</small></h2>

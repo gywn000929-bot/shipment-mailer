@@ -2,7 +2,8 @@
    - 이 PC의 메일 작성기 프로그램(web_app.py, 127.0.0.1)이 메일첨부 폴더의 파일을 넘겨준다. 인터넷으로는 나가지 않는다.
    - 주소에 ?inbox=<파일id>&slot=<칸> 이 있으면 열리자마자 그 파일을 넣는다 (today.html 의 "화면에 넣기" 링크)
    - <div id="ibBar" data-types="ket_ship" data-slots='{"ship":"cmpShipFiles"}'></div> 가 있으면
-     "📧 메일에서 받은 파일" 버튼을 보여 주고, 누르면 최근 정리한 메일의 해당 종류 첨부를 골라 넣을 수 있다 */
+     "📧 메일에서 받은 파일" 버튼을 보여 주고, 누르면 최근 정리한 메일의 해당 종류 첨부를 골라 넣을 수 있다
+   - data-ext="xlsx,xls" 이면 그 확장자 파일만 보여 준다. data-wait="config" 이면 설정(CONFIG)을 다 불러온 뒤에 넣는다 */
 "use strict";
 const IB_LOOPBACK = { targetAddressSpace: "loopback" };
 const IB_BASE_KEY = "inbox_bridge_base";
@@ -65,6 +66,9 @@ async function ibInitBar() {
     document.getElementById("ibBtn").addEventListener("click", () => ibShowList(bar, slots));
   }
   const ids = (q.get("inbox") || "").split("|").filter(Boolean);
+  if (ids.length && bar && bar.dataset.wait === "config") {   // 화면이 설정 엑셀을 다 읽어야 파일을 받을 수 있는 곳(입고 파일)
+    for (let n = 0; n < 80 && !(typeof CONFIG !== "undefined" && CONFIG); n++) await new Promise((r) => setTimeout(r, 250));
+  }
   if (ids.length) {
     const slot = slots[q.get("slot") || ""] || Object.values(slots)[0];
     ibMsg("⏳ 메일에서 받은 파일을 가져오는 중...");
@@ -80,7 +84,9 @@ async function ibShowList(bar, slots) {
     const j = await ibApi("/api/inbox/today");
     const t = j.today;
     if (!t) { ibMsg("아직 메일 정리를 한 번도 하지 않았습니다. 🌅 오늘 메일 정리 화면에서 [지금 메일 정리]를 누르세요.", true); return; }
-    const mails = t.mails.filter((m) => (!types.length || types.includes(m.type)) && m.files.length);
+    const exts = (bar.dataset.ext || "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
+    const okFile = (f) => !exts.length || exts.includes(String(f.name).split(".").pop().toLowerCase());
+    const mails = t.mails.filter((m) => (!types.length || types.includes(m.type)) && m.files.some(okFile)).map((m) => ({ ...m, files: m.files.filter(okFile) }));
     ibMsg(`${t.generated} 정리 기준 · 해당 메일 ${mails.length}통`);
     const slotKeys = Object.keys(slots);
     box.innerHTML = mails.length ? `<table class="grid" style="margin-top:6px"><tr><th>받은 때</th><th>보낸 곳</th><th>파일</th></tr>` + mails.map((m) => `<tr><td>${esc(m.received.slice(5))}</td><td>${esc(m.vendor)}</td><td>` +

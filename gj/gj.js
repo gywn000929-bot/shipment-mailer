@@ -1,7 +1,7 @@
 /* 업무 도우미 화면(gj/) 공통 — 홈(gj/index.html)은 남효주·계장님이 같이 쓴다: 위쪽 메뉴, 날짜·주차, 복사, 저장, 설정 파일 읽기 */
 "use strict";
 const GJ_PAGES = [
-  ["index.html", "🏠 홈"], ["usage.html", "📘 사용법"], ["today.html", "✅ 오늘 할 일"], ["sent.html", "📨 보낸 메일"], ["replies.html", "💬 회신 추적"], ["look.html", "🔍 업체별 품목"], ["diff.html", "🔀 리스트 비교"],
+  ["index.html", "🏠 홈"], ["usage.html", "📘 사용법"], ["today.html", "✅ 오늘 할 일"], ["sent.html", "📨 보낸 메일"], ["replies.html", "💬 회신 추적"], ["track.html", "🧾 요청·입고 대조"], ["look.html", "🔍 업체별 품목"], ["diff.html", "🔀 리스트 비교"],
   ["mails.html", "✉ 메일 문안"], ["vendors.html", "🏢 업체 카드"], ["notes.html", "📝 업체 메모"],
   ["calendar.html", "📅 달력"], ["closing.html", "📋 월말 마감"], ["calc.html", "🧮 계산기"], ["words.html", "📖 용어"],
   ["report.html", "📊 주간 보고"], ["away.html", "🏖 부재 인수인계"], ["help.html", "🆘 막힐 때"], ["print.html", "🖨 한 장 요약"],

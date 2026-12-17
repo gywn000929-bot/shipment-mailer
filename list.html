@@ -5,7 +5,8 @@
 <script src="js/core.js?v=16" defer></script>
 <script src="js/vendor_table.js?v=7" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="js/build.js?v=26" defer></script>
+<script src="js/weekfile.js?v=2" defer></script>
+<script src="js/build.js?v=27" defer></script>
 <script src="js/shiplog.js?v=1" defer></script>
 <style>
 :root{--bg:#f4f6fa;--card:#fff;--line:#e3e7ee;--txt:#1f2937;--mut:#6b7280;--pri:#2563eb;--pri2:#1d4ed8;--ok:#16a34a;--warn:#d97706;--err:#dc2626;--chip:#eef2ff}
@@ -83,6 +84,7 @@ a.btn{display:inline-block;border-radius:10px;padding:6px 10px;font-size:13px;ba
  <table id="bdList"></table>
  <div class="btns"><button class="pri" id="btnBuild" disabled>리스트 만들기</button><button id="btnBuildClear">비우기</button><span class="why" id="bdWhy"></span></div>
  <div id="bdResult" style="display:none"><div id="bdSummary" style="background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px;line-height:1.7"></div>
+  <div class="hint" id="bdKept" style="margin-top:6px"></div>
   <div class="btns"><button class="ok" id="btnBuildDl">📥 리스트 엑셀 받기</button><button class="pri" id="btnBuildUse">이 리스트로 메일 만들기 →</button></div></div>
 </section>
 <section class="card full"><h2>알아 두면 좋은 것</h2>

@@ -5,7 +5,8 @@
 "use strict";
 const TD = { data: null, filter: "", busy: false };
 const TD_DRAFT_KEY = "today_make_drafts";
-const TD_PAGE_LABEL = { "ket-check.html": "🔍 KET 출하↔입고 대조", "invoice.html": "🧾 인보이스 대조", "check.html": "📝 수주 등록 확인" };
+const TD_PAGE_LABEL = { "ket-check.html": "🔍 KET 출하↔입고 대조", "invoice.html": "🧾 인보이스 대조", "check.html": "📝 수주 등록 확인", "inbound.html": "📦 입고 파일" };
+const TD_PAGE_EXT = { "inbound.html": /\.xlsx?$/i };   // 이 화면에는 엑셀만 넣는다 (업체 회신 메일의 PDF 등은 링크 없음)
 
 function tdStatus(msg, warn) { const s = $("tdStatus"); s.textContent = msg; s.className = warn ? "warn" : "mut"; }
 async function tdLoad() {
@@ -36,6 +37,7 @@ const tdType = (k) => (TD.data && TD.data.types.find((t) => t.key === k)) || {};
 function tdGoLink(m, f) {
   const t = tdType(m.type);
   if (!t.page) return "";
+  if (TD_PAGE_EXT[t.page] && f && !TD_PAGE_EXT[t.page].test(f.name || "")) return "";
   const lab = TD_PAGE_LABEL[t.page] || t.page;
   if (!t.slot) return `<a class="btn sm" href="${esc(t.page)}" target="_blank" rel="noopener">${esc(lab)} ↗</a>`;
   return `<a class="btn sm pri" href="${esc(t.page)}?inbox=${encodeURIComponent(f.id)}&slot=${encodeURIComponent(t.slot)}" target="_blank" rel="noopener">${esc(lab)}에 넣기 ↗</a>`;
