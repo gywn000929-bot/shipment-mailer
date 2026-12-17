@@ -78,7 +78,7 @@ const waitCfg = (p) => p.waitForFunction(() => typeof CONFIG !== "undefined" && 
 
     console.log("3) 메일에서 받은 회신 엑셀 바로 넣기 (메일 작성기 프로그램은 흉내)");
     const reply = await p.evaluate(() => { const ws = XLSX.utils.aoa_to_sheet([["Fac", "ITEM CD", "MAKER", "ITEM NM", "ETD 20-NOV-26", "입고수량"], ["F1", "ZZ-1", "MOLEX", "CONN", 100, 90]]);
-      const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Sheet1"); return Array.from(XLSX.write(wb, { type: "array", bookType: "xlsx" })); });
+      const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Sheet1"); return Array.from(new Uint8Array(XLSX.write(wb, { type: "array", bookType: "xlsx" }))); });
     const today = { ok: true, today: { generated: "12/17 08:30", mails: [{ type: "vendor_reply", vendor: "필룩스", received: "2026-12-17 08:10",
       files: [{ name: "필룩스 회신.xlsx", id: "1217_필룩스_필룩스 회신.xlsx" }, { name: "견적.pdf", id: "1217_필룩스_견적.pdf" }] }] } };
     // 메일 작성기 프로그램 흉내: 이 PC에 작은 서버를 띄운다 (진짜와 같은 8765~8769 칸)
