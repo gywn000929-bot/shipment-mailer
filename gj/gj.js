@@ -9,6 +9,9 @@ const GJ_PAGES = [
 /* 누구 PC인지(주소 ?who=kim|nam → 아니면 메일 작성기에서 고른 설정 파일). 계장님 PC는 위쪽 메뉴를 자주 쓰는 것만 */
 const GJ_WHO = (() => { const q = new URLSearchParams(location.search).get("who"); if (q === "kim" || q === "nam") return q; try { return localStorage.getItem("mailmaker_cfg") === "config_kim.xlsx" ? "kim" : "nam"; } catch (e) { return "nam"; } })();
 const GJ_NAV_KIM = ["index.html", "today.html", "replies.html", "vendors.html", "help.html"];
+/* 남효주 PC 위쪽 메뉴: 홈 · 내 대시보드 · 자주 여는 화면만(나머지는 홈의 「더 보기」) */
+const GJ_NAV_NAM = ["index.html", "dash.html", "sent.html", "replies.html", "vendors.html", "help.html"];
+const GJ_NAV_TITLE = { "dash.html": "📊 내 대시보드" };
 const TOOL = (p) => "../" + p;   // 실제 메일·엑셀을 만드는 화면(한 단계 위 폴더)
 const $g = (id) => document.getElementById(id);
 const escG = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -38,7 +41,8 @@ function gjHeader(title, sub) {
   const top = document.createElement("div"); top.className = "top";
   top.innerHTML = `<div class="in"><h1>${escG(title)}</h1><span class="sub">${escG(sub || "")}</span><span class="sp"></span><a class="home" href="index.html">🏠 홈</a></div>`;
   const nav = document.createElement("nav"); nav.className = "gn";
-  const NAV = GJ_WHO === "kim" ? GJ_PAGES.filter(([h]) => GJ_NAV_KIM.includes(h)).concat(GJ_NAV_KIM.includes(here) ? [] : [[here, (GJ_PAGES.find(([h]) => h === here) || [here, ""])[1]]]).filter(([, t]) => t) : GJ_PAGES;
+  const LIST = GJ_WHO === "kim" ? GJ_NAV_KIM : GJ_NAV_NAM, titleOf = (h) => GJ_NAV_TITLE[h] || (GJ_PAGES.find(([x]) => x === h) || [h, ""])[1];
+  const NAV = LIST.concat(LIST.includes(here) ? [] : [here]).map((h) => [h, titleOf(h)]).filter(([, t]) => t);
   nav.innerHTML = `<div class="in">${NAV.map(([h, t]) => `<a href="${h}" class="${h === here ? "on" : ""}">${t}</a>`).join("")}</div>`;
   document.body.prepend(nav); document.body.prepend(top);
   const f = document.createElement("footer"); f.className = "gf";

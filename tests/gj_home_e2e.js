@@ -111,10 +111,15 @@ async function waitMails(page) { await page.waitForFunction(() => typeof RESULT 
     const toolsK = await h.$$eval("#moreTools a", (x) => x.map((a) => a.getAttribute("href") + " " + a.textContent));
     must(toolsK.length > 10 && !toolsK.some((t) => /(^|\/)(yeonho|ket|list|gyejang|stock)\.html|수요일 REMAIN/.test(t)), "계장님 더 보기: 연호·KET 대기건·수요일 REMAIN·리스트 만들기·리스트 공유 메일·재고 리스트 없음");
     await h.goto(BASE + "gj/index.html?who=nam");
-    const rowsN = await h.$$eval("#prog tr", (x) => x.map((r) => r.textContent));
-    must(rowsN.some((r) => /연호/.test(r) && /했음/.test(r)), "남효주 홈: 연호 했음 표시");
-    const toolsN = await h.$$eval("#allTools a", (x) => x.map((a) => a.getAttribute("href")));
-    must(toolsN.some((t) => /yeonho\.html/.test(t)) && toolsN.some((t) => /ket\.html/.test(t)), "남효주 모든 도구: 연호·KET 대기건 그대로");
+    must(/했음/.test(await h.textContent("#f_yh .st")), "남효주 홈: 연호 버튼에 했음 표시");
+    const flowsN = await h.$$eval(".flow", (x) => x.map((f) => f.id));
+    must(flowsN.length === 9 && ["f_list", "f_wed", "f_ket", "f_yh"].every((k) => flowsN.includes(k)), "남효주 홈: 하는 일 버튼 9개(리스트 만들기·수요일 에어 메일·KET 대기건·연호 포함) = " + flowsN.join(","));
+    const hrefN = await h.$$eval(".flow a", (x) => x.map((a) => a.getAttribute("href")));
+    must(["list.html", "gyejang.html", "yeonho.html", "stock.html", "ket.html", "inbound.html", "check.html", "match.html"].every((f) => hrefN.some((t) => t.includes(f))), "남효주 홈: 이어지는 화면이 버튼 아래에 있음");
+    for (const id of ["#progCard", "#toolsCard", "#pagesCard", "#wkCard"]) must(!(await h.isVisible(id)), "남효주 홈: " + id + " 접힘");
+    must((await h.isVisible("#moreCard")) && !(await h.isVisible("#moreTools")), "남효주 홈: 더 보기는 접힌 채");
+    const navN = await h.$$eval("nav a", (x) => x.map((a) => a.getAttribute("href")));
+    must(navN.length <= 7 && navN.includes("dash.html"), "남효주 위쪽 메뉴: 줄이고 내 대시보드 포함 = " + navN.join(","));
     // 계장님 이번 주 할 일 화면들
     for (const u of ["gj/today.html", "gj/away.html", "gj/print.html", "kim.html", "kim-print.html"]) {
       await h.goto(BASE + u); await h.waitForTimeout(300);
@@ -132,8 +137,8 @@ async function waitMails(page) { await page.waitForFunction(() => typeof RESULT 
     must(!t2.includes("f_wed") && !t2.includes("f_ket") && t2.length === 5 && (await h2.$$eval("#cardsToday .tag", (x) => x.length)) === 0, "수요일 계장님 홈: 버튼 5개, 「오늘」 표시 없음 = " + t2.join(","));
     must(!/쉬는 날/.test(await h2.textContent("#cardsH")), "수요일 계장님 홈: 쉬는 날 안내가 나오지 않음");
     await h2.goto(BASE + "gj/index.html?who=nam");
-    const t3 = await h2.$$eval("#cardsToday .tile", (x) => x.map((t) => t.id));
-    must(t3[0] === "c_wed" && t3.includes("c_ket") && !t3.includes("c_mon"), "수요일 남효주 홈: 오늘 카드 = " + t3.join(","));
+    const t3 = await h2.$$eval("#cardsToday .flow", (x) => x.map((t) => t.id));
+    must(t3[0] === "f_wed" && t3.includes("f_ket") && !t3.includes("f_mon"), "수요일 남효주 홈: 오늘 버튼 = " + t3.join(","));
     await c2.close();
   } finally { await browser.close(); srv.kill(); }
   if (errs.length) throw new Error("페이지 오류: " + errs.join(" / "));

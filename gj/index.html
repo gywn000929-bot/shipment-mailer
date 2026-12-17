@@ -2,7 +2,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <script src="../js/xlsfix.js?v=1"></script>
-<link rel="stylesheet" href="gj.css?v=4"><script src="gj.js?v=10"></script><script src="../js/weekfile.js?v=2"></script>
+<link rel="stylesheet" href="gj.css?v=4"><script src="gj.js?v=11"></script><script src="../js/weekfile.js?v=2"></script>
 <style>
 .wdrop{border:2px dashed #b9c7dc;border-radius:12px;padding:14px 16px;background:#f8fafd;cursor:pointer;color:var(--mut)}
 .wdrop.over{background:var(--sky);border-color:var(--navy2)}.wdrop.has{border-style:solid;border-color:var(--ok);background:var(--okbg);color:var(--txt)}
@@ -99,6 +99,7 @@ const DESC = {
 $g("pages").innerHTML = GJ_PAGES.filter(([h]) => h !== "index.html").map(([h, t]) => `<a class="tile" href="${h}"><b>${t}</b><span>${escG(DESC[h] || "")}</span></a>`).join("");
 /* 바로 만들기 카드: 요일(days)에 해당하면 「오늘」 칸 맨 위로. need = 넣을 파일 한 줄, wf = 이번 주 리스트를 다시 쓰는 카드 */
 const CARDS = [
+  { k: "list", mine: true, t: "📋 주간 리스트 만들기", d: "F1·F2·F5 요청 파일 → 선박 및 에어리스트", need: "F1·F2·F5 요청 파일 · 에어 리포트 · 전산 Balance(공장별, JST 따로)", h: "list.html", days: [1], dark: true },
   { k: "mon", t: "📅 월요일 출하 요청 메일", d: "리스트 → 업체별 메일 + KET 긴급 자재", need: "선박 및 에어리스트 엑셀 (남효주의 「선박 및 에어리스트의 건」 메일 첨부)", h: "index.html?mode=mon", wf: true, days: [1], dark: true },
   { k: "diff", t: "🔀 리스트 비교 (월요일 오후)", d: "아침 리스트 ↔ 새 리스트, 바뀐 업체·품목만", need: "「전」은 이번 주 리스트, 「후」는 남효주의 「에어 업데이트 된 전체 에어 리스트」 엑셀", h: "diff.html", gj: true, wf: true, days: [1] },
   { k: "pal", t: "🧱 파렛트 수량 취합", d: "업체 × 요일 → 단위별 합계·양식 시트", need: "남효주의 「선박 파렛트 수량의 건」 수량 (직접 적거나 양식 엑셀)", h: "pallet.html", days: [1] },
@@ -111,8 +112,7 @@ const CARDS = [
   { k: "ord", t: "🧮 발주 점검 (KET·경신)", d: "ERP 미납 + 선박리스트 → 추가 발주", need: "① 선박 및 에어리스트 + ② ERP 미납 엑셀", h: "balju.html", wf: true, days: [] },
   { k: "mat", t: "🔎 업체 미납 대사", d: "대아 미납 ↔ 업체 수주서", need: "전산 발주 미납 엑셀 + 업체가 보낸 수주서", h: "match.html", days: [] },
 ];
-/* mine: 남효주만 하는 일(수요일 에어 메일 · KET 대기건 · 연호). 계장님 PC 홈에서는 보이지 않음 */
-const SHOWN = WHO === "kim" ? CARDS.filter((c) => !c.mine) : CARDS;
+/* mine: 남효주만 하는 일(주간 리스트 만들기 · 수요일 에어 메일 · KET 대기건 · 연호). 계장님 PC 홈 버튼(FLOWS_KIM)에는 넣지 않음 */
 const now = new Date(), d = now.getDay();
 const TODAY = { 1: ["출하 요청 메일 보내는 날", "위 「이번 주 리스트」에 남효주가 보낸 리스트 엑셀을 한 번 넣고 📅 월요일 메일을 누르세요. KET 긴급 자재 메일도 같이 나옵니다."],
   2: ["화요일 에어 입고일", "월요일 메일에 회신이 없는 업체를 확인하고, 에어 인보이스가 나오면 검토합니다."],
@@ -129,6 +129,7 @@ function cardState(k) {
   const H = gjHist().filter((r) => r.wk === WK), wf = window.WeekFile && WeekFile.info(), used = (wf && wf.used) || {};
   const mails = (kind) => { const a = H.filter((r) => r.kind === kind), s = a.filter((r) => r.sent).length;
     return !a.length ? ["no", "아직 만든 메일 없음"] : s < a.length ? ["part", `${a.length}통 만듦 · 「보냈음」 표시 ${s}통`] : ["ok", `${a.length}통 만듦 · 모두 「보냈음」`]; };
+  if (k === "list") { const L = lsG.get("work_log_v1", []).filter((r) => r.kind === "list" && inWk(r.at)); return used.list ? ["ok", `리스트 만듦 ${stampG(used.list)}`] : L.length ? ["ok", `리스트 받음 ${stampG(L[L.length - 1].at)}`] : wf ? ["ok", `이번 주 리스트 넣어 둠 ${stampG(wf.at)}`] : ["no", "이번 주 리스트 아직 없음"]; }
   if (k === "mon") { const r = mails("ship"), u = H.filter((x) => x.kind === "urgent"); return u.length ? [r[0], `${r[1]} · 긴급 ${u.length}통`] : r; }
   if (k === "wed") return mails("airfri");
   if (k === "po") return mails("po");
@@ -146,20 +147,7 @@ const PILL = { ok: ["ok", "했음"], part: ["warn", "덜 함"], no: ["", "아직
 const pill = (st) => `<span class="pill ${PILL[st][0]}">${PILL[st][1]}</span>`;
 const cardHref = (c) => { if (c.ext) return c.ext; const wf = c.wf && window.WeekFile && WeekFile.info(); const h = c.h + (wf ? (c.h.includes("?") ? "&" : "?") + "wf=1" : "");
   return c.gj ? h : TOOL(W_Q(h)); };
-function renderCards() {
-  if (WHO === "kim") { if (window.KIM_READY) renderKimHome(); return; }   // 계장님 홈은 아래 renderKimHome에서 그림
-  const isT = (c) => c.days.includes(d), T = SHOWN.filter(isT), R = SHOWN.filter((c) => !isT(c)), wf = window.WeekFile && WeekFile.info();
-  const tile = (c) => { const [st, txt] = cardState(c.k), reuse = c.wf && wf ? ` <b style="display:inline;font-size:12.5px">↺ 이번 주 리스트가 자동으로 들어갑니다</b>` : "";
-    return `<a class="tile ${c.dark ? "dark" : ""} ${isT(c) ? "today" : ""}" id="c_${c.k}" href="${cardHref(c)}"${c.ext ? ' target="_blank" rel="noopener"' : ""}><b>${c.t}${isT(c) ? '<span class="tag">오늘</span>' : ""}</b><span>${escG(c.d)}</span>`
-      + `<span class="need">📎 넣을 파일: ${escG(c.need)}${reuse}</span><span class="st">${pill(st)} <small>${escG(txt)}</small></span></a>`; };
-  $g("cardsH").innerHTML = T.length ? `오늘 할 카드 <small>${KO_DAY[d]}요일 · 누르면 그 화면이 맞춰진 채 열립니다</small>` : (d === 0 || d === 6 ? `바로 만들기 <small>오늘은 쉬는 날이라 순서대로 보여 줍니다</small>` : `바로 만들기 <small>오늘 정해진 카드는 없어 순서대로 보여 줍니다</small>`);
-  $g("cardsToday").innerHTML = (T.length ? T : R).map(tile).join("");
-  $g("cardsRest").innerHTML = T.length ? R.map(tile).join("") : ""; $g("cardsRestH").style.display = T.length ? "" : "none";
-  $g("prog").innerHTML = `<tr><th>카드</th><th>이번 주</th><th>내용</th></tr>` + [...T, ...R].map((c) => { const [st, txt] = cardState(c.k);
-    return `<tr><td>${c.t}${isT(c) ? ' <span class="pill warn">오늘</span>' : ""}</td><td>${pill(st)}</td><td>${escG(txt)}</td></tr>`; }).join("")
-    + (() => { const T2 = lsG.get("gj_today_v1", {}), n = T2.week === WK ? Object.values(T2.done || {}).filter(Boolean).length : 0;
-      return `<tr><td><a href="today.html">✅ 오늘 할 일 체크</a></td><td>${pill(n ? "ok" : "no")}</td><td>${n ? `끝낸 일 ${n}개` : "아직 체크한 일 없음"}</td></tr>`; })();
-}
+function renderCards() { if (window.FLOW_READY) renderFlowHome(); }   // 홈은 아래 renderFlowHome에서 그림(계장님·남효주 PC 모두 하는 일 버튼)
 
 /* 이번 주 리스트: 한 번 넣어 두면 월요일 메일·발주 점검·연호·리스트 비교·업체별 품목에서 다시 쓴다 */
 function renderWeekFile(extra) {
@@ -191,46 +179,63 @@ if (WHO === "kim") $g("todayBox").innerHTML = `<b>${escG(TODAY[d][0])}</b><br>${
 else { $g("todayBox").innerHTML = `내 카드만 모은 첫 화면은 <a id="lnkDash" href="dash.html">📊 내 대시보드</a>, 오늘 할 일과 담당 업체는 <a href="${TOOL("my.html")}">📅 이번 주 할 일</a>에서 봅니다.`; $g("wkCard").style.display = "none"; }
 const mon = mondayG(now), W = ["월", "화", "수", "목", "금"], JOB = ["출하 요청 메일 · KET 긴급 자재", "에어 입고 · 회신 확인 · 에어 인보이스", "정해진 메일 없음", "회신 확인 · 주문서 메일", "금요일 에어 입고 · 에어 컨펌"];
 $g("wkLabel").textContent = `${koMD(mon)} ~ ${koMD(addD(mon, 4))}`;
-/* ── 계장님 PC 홈: 섹션 4개(오늘 · 이번 주 리스트 · 하는 일 · 더 보기)로 줄임 ──
+/* ── 홈(계장님·남효주 PC 같은 방식): 섹션 4개(오늘 · 이번 주 리스트 · 하는 일 · 더 보기)로 줄임 ──
    일 하나 = 버튼 하나. 이어서 쓰는 화면(리스트 비교·파렛트, 보낸 메일·대조, 업체 미납 대사)은 그 버튼 아래 작은 줄로 합침.
    카드마다 했는지 표시가 붙어서 「이번 주 진행」「이번 주 한눈에」 표는 따로 두지 않음. 나머지 화면은 「더 보기」 안. */
 const CARD = Object.fromEntries(CARDS.map((c) => [c.k, c]));
-const FLOWS = [
+const FLOWS_KIM = [
   { k: "mon", steps: [["diff", "🔀 오후: 리스트 비교"], ["pal", "🧱 파렛트 수량"]] },
   { k: "rep", d: "출하 요청 메일에 회신이 없는 업체", steps: [["sent.html", "📨 보낸 메일"], ["track.html", "🧾 요청·입고 대조"]] },
   { k: "po", steps: [] },
   { k: "air", steps: [] },
   { k: "ord", steps: [["mat", "🔎 업체 미납 대사"]] },
 ];
+/* 남효주 PC: 같은 방식으로 하는 일 9개. 「t:」는 메일 작성기 쪽 화면. 오늘 할 일 체크·이번 주 진행은 📊 내 대시보드에 있어서 홈에는 두지 않음 */
+const FLOWS_NAM = [
+  { k: "list", steps: [["t:gyejang.html", "📨 리스트 공유 메일"]] },
+  { k: "mon", steps: [["diff", "🔀 오후: 리스트 비교"], ["pal", "🧱 파렛트 수량"]] },
+  { k: "rep", d: "출하 요청 메일에 회신이 없는 업체", steps: [["sent.html", "📨 보낸 메일"], ["track.html", "🧾 요청·입고 대조"], ["t:inbound.html", "📥 입고 파일"]] },
+  { k: "wed", steps: [] },
+  { k: "ket", steps: [] },
+  { k: "po", steps: [["t:check.html", "📝 수주 등록 확인"]] },
+  { k: "air", steps: [] },
+  { k: "yh", steps: [["t:stock.html", "📋 재고 리스트"]] },
+  { k: "ord", steps: [["mat", "🔎 업체 미납 대사"]] },
+];
+const FLOWS = WHO === "kim" ? FLOWS_KIM : FLOWS_NAM;
 /* 계장님 목록에서 뺀 화면: 남효주가 만드는 리스트·리스트 공유 메일·연호 재고 (남효주 PC에서는 그대로) */
 const KIM_HIDE = ["list.html", "gyejang.html", "stock.html"];
-function renderKimHome() {
+function renderFlowHome() {
   const isT = (f) => CARD[f.k].days.includes(d), T = FLOWS.filter(isT), R = FLOWS.filter((f) => !isT(f));
-  const stepHref = (x) => CARD[x] ? cardHref(CARD[x]) : x;
+  const stepHref = (x) => CARD[x] ? cardHref(CARD[x]) : x.startsWith("t:") ? TOOL(W_Q(x.slice(2))) : x;
+  const stepId = (x) => CARD[x] ? x : x.replace(/^t:/, "").replace(".html", "");
   const flow = (f) => { const c = CARD[f.k], [st, txt] = cardState(c.k), t = isT(f), wf = c.wf && window.WeekFile && WeekFile.info();
     return `<div class="tile flow ${c.dark ? "dark" : ""} ${t ? "today" : ""}" id="f_${c.k}"><a class="go" id="c_${c.k}" href="${cardHref(c)}"${c.ext ? ' target="_blank" rel="noopener"' : ""}><b>${c.t}${t ? '<span class="tag">오늘</span>' : ""}</b><span>${escG(f.d || c.d)}</span>`
       + `<span class="need">📎 ${escG(c.need)}${wf ? " · ↺ 이번 주 리스트가 자동으로 들어갑니다" : ""}</span><span class="st">${pill(st)} <small>${escG(txt)}</small></span></a>`
-      + (f.steps.length ? `<div class="steps">이어서: ${f.steps.map(([x, lbl]) => `<a id="c_${CARD[x] ? x : x.replace(".html", "")}" href="${stepHref(x)}">${lbl}</a>`).join("")}</div>` : "") + `</div>`; };
+      + (f.steps.length ? `<div class="steps">이어서: ${f.steps.map(([x, lbl]) => `<a id="c_${stepId(x)}" href="${stepHref(x)}">${lbl}</a>`).join("")}</div>` : "") + `</div>`; };
   $g("cardsH").innerHTML = T.length ? `오늘 할 일 <small>${KO_DAY[d]}요일 · 누르면 그 화면이 맞춰진 채 열립니다</small>` : `하는 일 <small>${d === 0 || d === 6 ? "오늘은 쉬는 날" : "오늘 정해진 메일은 없어요"}</small>`;
   $g("cardsToday").innerHTML = (T.length ? T : R).map(flow).join("");
   $g("cardsRest").innerHTML = T.length ? R.map(flow).join("") : ""; $g("cardsRestH").textContent = "다른 일"; $g("cardsRestH").style.display = T.length ? "" : "none";
-  /* 오늘 할 일 체크(오늘 할 일 화면과 같은 기록) */
+  /* 오늘 할 일 체크(오늘 할 일 화면과 같은 기록). 남효주 PC는 내 대시보드에 체크가 있어 홈 위쪽은 대시보드 안내 그대로 */
+  if (WHO === "kim") {
   const KEY = "gj_today_v1", items = (GJ_ROUTINE[d] || [null, []])[1], RT = { mon: cardHref(CARD.mon), diff: cardHref(CARD.diff), pal: cardHref(CARD.pal), po: cardHref(CARD.po), air: CARD.air.ext };
   let s = lsG.get(KEY, {}); if (s.week !== WK) s = { week: WK, done: {} };
   $g("todayBox").innerHTML = `<b>${escG(TODAY[d][0])}</b>` + (items.length ? `<ul id="tdList">${items.map((it, i) => { const k = `${d}-${i}`;
       return `<li class="${s.done[k] ? "done" : ""}"><label><input type="checkbox" data-k="${k}" ${s.done[k] ? "checked" : ""}><span>${escG(it[0])}</span></label>${it[1] && RT[it[1]] ? ` <a href="${RT[it[1]]}"${it[1] === "air" ? ' target="_blank" rel="noopener"' : ""}>열기 →</a>` : ""}</li>`; }).join("")}</ul>` : `<br>${escG(TODAY[d][1])}`)
     + `<div class="hint" style="margin-top:6px"><a href="today.html">이번 주 전체 보기 →</a></div>`;
   $g("todayBox").onchange = (e) => { const k = e.target.dataset.k; if (!k) return; s = lsG.get(KEY, {}); if (s.week !== WK) s = { week: WK, done: {} }; s.done[k] = e.target.checked; lsG.set(KEY, s); e.target.closest("li").classList.toggle("done", e.target.checked); };
+  }
   /* 더 보기: 버튼에 이미 있는 화면은 빼고 한 곳에 */
-  const inFlow = new Set(["index.html", "balju.html", "pallet.html", "match.html", "today.html", "replies.html", "sent.html", "track.html", "diff.html"]);
-  const more = ALL_TOOLS.filter(([h]) => !NAM_ONLY.includes(h) && !KIM_HIDE.includes(h) && !inFlow.has(h)).map(([h, t, ds]) => [TOOL(W_Q(h)), t, ds])
+  const inFlow = new Set(WHO === "kim" ? ["index.html", "balju.html", "pallet.html", "match.html", "today.html", "replies.html", "sent.html", "track.html", "diff.html"]
+    : ["index.html", "list.html", "gyejang.html", "balju.html", "pallet.html", "match.html", "inbound.html", "yeonho.html", "stock.html", "ket.html", "check.html", "my.html", "replies.html", "sent.html", "track.html", "diff.html"]);
+  const more = ALL_TOOLS.filter(([h]) => (WHO !== "kim" || (!NAM_ONLY.includes(h) && !KIM_HIDE.includes(h))) && !inFlow.has(h)).map(([h, t, ds]) => [TOOL(W_Q(h)), t, ds])
     .concat(GJ_PAGES.filter(([h]) => h !== "index.html" && !inFlow.has(h)).map(([h, t]) => [h, t, DESC[h] || ""]));
   $g("moreTools").innerHTML = more.map(([h, t, ds]) => `<a class="tile" href="${h}"><b>${t}</b><span>${escG(ds)}</span></a>`).join("");
   $g("moreN").textContent = `가끔 쓰는 화면 ${more.length}개 · 눌러서 펼치기`;
   for (const id of ["progCard", "toolsCard", "pagesCard", "wkCard"]) $g(id).style.display = "none";
   $g("moreCard").style.display = "";
 }
-if (WHO === "kim") { window.KIM_READY = true; renderKimHome(); }
+window.FLOW_READY = true; renderFlowHome();
 $g("wkTbl").innerHTML = `<tr>${W.map((w, i) => `<th class="${i + 1 === d ? "today" : ""}">${w} ${koMD(addD(mon, i)).replace(/\(.\)/, "")}</th>`).join("")}</tr><tr>${JOB.map((j, i) => `<td class="${i + 1 === d ? "today" : ""}">${escG(j)}</td>`).join("")}</tr>`;
 </script>
 </body></html>
