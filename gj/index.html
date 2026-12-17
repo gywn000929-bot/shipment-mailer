@@ -2,7 +2,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <script src="../js/xlsfix.js?v=1"></script>
-<link rel="stylesheet" href="gj.css?v=4"><script src="gj.js?v=9"></script><script src="../js/weekfile.js?v=2"></script>
+<link rel="stylesheet" href="gj.css?v=4"><script src="gj.js?v=10"></script><script src="../js/weekfile.js?v=2"></script>
 <style>
 .wdrop{border:2px dashed #b9c7dc;border-radius:12px;padding:14px 16px;background:#f8fafd;cursor:pointer;color:var(--mut)}
 .wdrop.over{background:var(--sky);border-color:var(--navy2)}.wdrop.has{border-style:solid;border-color:var(--ok);background:var(--okbg);color:var(--txt)}
@@ -14,6 +14,15 @@
 .tile .tag{display:inline-block;margin-left:6px;padding:0 7px;border-radius:999px;background:#f5b301;color:#3b2a00;font-size:12px;font-weight:800;vertical-align:2px}
 #prog td,#prog th{text-align:left;vertical-align:top}#prog td:nth-child(2){white-space:nowrap}
 .subh{margin:14px 0 8px;font-size:14px;color:var(--mut);font-weight:700}
+/* 계장님 홈: 일 하나 = 큰 버튼 하나, 이어지는 화면은 버튼 아래 작은 줄로 */
+.flow{display:flex;flex-direction:column;gap:6px}.flow.today{outline:3px solid #f5b301;outline-offset:-1px}
+.flow a.go{display:block;text-decoration:none;color:inherit}.flow a.go b{font-size:17px}
+.flow .steps{margin-top:4px;padding-top:7px;border-top:1px dashed var(--line);font-size:13.5px}
+.flow .steps a{display:inline-block;margin:2px 10px 2px 0;font-weight:700;color:var(--navy2)}
+.flow.dark .steps a{color:#fff}.flow.dark .steps{border-top-color:#5b7fae}
+#tdList{list-style:none;padding:0;margin:10px 0 0}#tdList li{padding:5px 0;font-size:15px}#tdList li.done span{text-decoration:line-through;color:var(--mut)}
+#tdList input{width:18px;height:18px;vertical-align:-3px;margin-right:8px}
+details#more summary{cursor:pointer;font-size:16px;padding:4px 0}details#more[open] summary{margin-bottom:10px}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><link rel="stylesheet" href="../css/font.css?v=1"></head><body>
 <main>
@@ -32,14 +41,17 @@
  <div class="subh" id="cardsRestH">다른 카드</div>
  <div class="grid3" id="cardsRest"></div>
 </section>
-<section class="card"><h2>이번 주 진행 <small>이 PC의 기록 기준 · 카드별로 했는지</small></h2>
+<section class="card" id="progCard"><h2>이번 주 진행 <small>이 PC의 기록 기준 · 카드별로 했는지</small></h2>
  <div class="tw"><table id="prog"></table></div>
 </section>
-<section class="card"><h2>모든 도구</h2>
+<section class="card" id="toolsCard"><h2>모든 도구</h2>
  <div class="grid3" id="allTools"></div>
 </section>
-<section class="card"><h2>업무 도우미</h2>
+<section class="card" id="pagesCard"><h2>업무 도우미</h2>
  <div class="grid2" id="pages"></div>
+</section>
+<section class="card" id="moreCard" style="display:none"><details id="more"><summary><b>더 보기</b> <small class="muted" id="moreN"></small></summary>
+ <div class="grid3" id="moreTools"></div></details>
 </section>
 <section class="card" id="wkCard"><h2>이번 주 한눈에 <small id="wkLabel"></small></h2>
  <div class="tw"><table id="wkTbl"></table></div>
@@ -135,6 +147,7 @@ const pill = (st) => `<span class="pill ${PILL[st][0]}">${PILL[st][1]}</span>`;
 const cardHref = (c) => { if (c.ext) return c.ext; const wf = c.wf && window.WeekFile && WeekFile.info(); const h = c.h + (wf ? (c.h.includes("?") ? "&" : "?") + "wf=1" : "");
   return c.gj ? h : TOOL(W_Q(h)); };
 function renderCards() {
+  if (WHO === "kim") { if (window.KIM_READY) renderKimHome(); return; }   // 계장님 홈은 아래 renderKimHome에서 그림
   const isT = (c) => c.days.includes(d), T = SHOWN.filter(isT), R = SHOWN.filter((c) => !isT(c)), wf = window.WeekFile && WeekFile.info();
   const tile = (c) => { const [st, txt] = cardState(c.k), reuse = c.wf && wf ? ` <b style="display:inline;font-size:12.5px">↺ 이번 주 리스트가 자동으로 들어갑니다</b>` : "";
     return `<a class="tile ${c.dark ? "dark" : ""} ${isT(c) ? "today" : ""}" id="c_${c.k}" href="${cardHref(c)}"${c.ext ? ' target="_blank" rel="noopener"' : ""}><b>${c.t}${isT(c) ? '<span class="tag">오늘</span>' : ""}</b><span>${escG(c.d)}</span>`
@@ -178,6 +191,46 @@ if (WHO === "kim") $g("todayBox").innerHTML = `<b>${escG(TODAY[d][0])}</b><br>${
 else { $g("todayBox").innerHTML = `내 카드만 모은 첫 화면은 <a id="lnkDash" href="dash.html">📊 내 대시보드</a>, 오늘 할 일과 담당 업체는 <a href="${TOOL("my.html")}">📅 이번 주 할 일</a>에서 봅니다.`; $g("wkCard").style.display = "none"; }
 const mon = mondayG(now), W = ["월", "화", "수", "목", "금"], JOB = ["출하 요청 메일 · KET 긴급 자재", "에어 입고 · 회신 확인 · 에어 인보이스", "정해진 메일 없음", "회신 확인 · 주문서 메일", "금요일 에어 입고 · 에어 컨펌"];
 $g("wkLabel").textContent = `${koMD(mon)} ~ ${koMD(addD(mon, 4))}`;
+/* ── 계장님 PC 홈: 섹션 4개(오늘 · 이번 주 리스트 · 하는 일 · 더 보기)로 줄임 ──
+   일 하나 = 버튼 하나. 이어서 쓰는 화면(리스트 비교·파렛트, 보낸 메일·대조, 업체 미납 대사)은 그 버튼 아래 작은 줄로 합침.
+   카드마다 했는지 표시가 붙어서 「이번 주 진행」「이번 주 한눈에」 표는 따로 두지 않음. 나머지 화면은 「더 보기」 안. */
+const CARD = Object.fromEntries(CARDS.map((c) => [c.k, c]));
+const FLOWS = [
+  { k: "mon", steps: [["diff", "🔀 오후: 리스트 비교"], ["pal", "🧱 파렛트 수량"]] },
+  { k: "rep", d: "출하 요청 메일에 회신이 없는 업체", steps: [["sent.html", "📨 보낸 메일"], ["track.html", "🧾 요청·입고 대조"]] },
+  { k: "po", steps: [] },
+  { k: "air", steps: [] },
+  { k: "ord", steps: [["mat", "🔎 업체 미납 대사"]] },
+];
+/* 계장님 목록에서 뺀 화면: 남효주가 만드는 리스트·리스트 공유 메일·연호 재고 (남효주 PC에서는 그대로) */
+const KIM_HIDE = ["list.html", "gyejang.html", "stock.html"];
+function renderKimHome() {
+  const isT = (f) => CARD[f.k].days.includes(d), T = FLOWS.filter(isT), R = FLOWS.filter((f) => !isT(f));
+  const stepHref = (x) => CARD[x] ? cardHref(CARD[x]) : x;
+  const flow = (f) => { const c = CARD[f.k], [st, txt] = cardState(c.k), t = isT(f), wf = c.wf && window.WeekFile && WeekFile.info();
+    return `<div class="tile flow ${c.dark ? "dark" : ""} ${t ? "today" : ""}" id="f_${c.k}"><a class="go" id="c_${c.k}" href="${cardHref(c)}"${c.ext ? ' target="_blank" rel="noopener"' : ""}><b>${c.t}${t ? '<span class="tag">오늘</span>' : ""}</b><span>${escG(f.d || c.d)}</span>`
+      + `<span class="need">📎 ${escG(c.need)}${wf ? " · ↺ 이번 주 리스트가 자동으로 들어갑니다" : ""}</span><span class="st">${pill(st)} <small>${escG(txt)}</small></span></a>`
+      + (f.steps.length ? `<div class="steps">이어서: ${f.steps.map(([x, lbl]) => `<a id="c_${CARD[x] ? x : x.replace(".html", "")}" href="${stepHref(x)}">${lbl}</a>`).join("")}</div>` : "") + `</div>`; };
+  $g("cardsH").innerHTML = T.length ? `오늘 할 일 <small>${KO_DAY[d]}요일 · 누르면 그 화면이 맞춰진 채 열립니다</small>` : `하는 일 <small>${d === 0 || d === 6 ? "오늘은 쉬는 날" : "오늘 정해진 메일은 없어요"}</small>`;
+  $g("cardsToday").innerHTML = (T.length ? T : R).map(flow).join("");
+  $g("cardsRest").innerHTML = T.length ? R.map(flow).join("") : ""; $g("cardsRestH").textContent = "다른 일"; $g("cardsRestH").style.display = T.length ? "" : "none";
+  /* 오늘 할 일 체크(오늘 할 일 화면과 같은 기록) */
+  const KEY = "gj_today_v1", items = (GJ_ROUTINE[d] || [null, []])[1], RT = { mon: cardHref(CARD.mon), diff: cardHref(CARD.diff), pal: cardHref(CARD.pal), po: cardHref(CARD.po), air: CARD.air.ext };
+  let s = lsG.get(KEY, {}); if (s.week !== WK) s = { week: WK, done: {} };
+  $g("todayBox").innerHTML = `<b>${escG(TODAY[d][0])}</b>` + (items.length ? `<ul id="tdList">${items.map((it, i) => { const k = `${d}-${i}`;
+      return `<li class="${s.done[k] ? "done" : ""}"><label><input type="checkbox" data-k="${k}" ${s.done[k] ? "checked" : ""}><span>${escG(it[0])}</span></label>${it[1] && RT[it[1]] ? ` <a href="${RT[it[1]]}"${it[1] === "air" ? ' target="_blank" rel="noopener"' : ""}>열기 →</a>` : ""}</li>`; }).join("")}</ul>` : `<br>${escG(TODAY[d][1])}`)
+    + `<div class="hint" style="margin-top:6px"><a href="today.html">이번 주 전체 보기 →</a></div>`;
+  $g("todayBox").onchange = (e) => { const k = e.target.dataset.k; if (!k) return; s = lsG.get(KEY, {}); if (s.week !== WK) s = { week: WK, done: {} }; s.done[k] = e.target.checked; lsG.set(KEY, s); e.target.closest("li").classList.toggle("done", e.target.checked); };
+  /* 더 보기: 버튼에 이미 있는 화면은 빼고 한 곳에 */
+  const inFlow = new Set(["index.html", "balju.html", "pallet.html", "match.html", "today.html", "replies.html", "sent.html", "track.html", "diff.html"]);
+  const more = ALL_TOOLS.filter(([h]) => !NAM_ONLY.includes(h) && !KIM_HIDE.includes(h) && !inFlow.has(h)).map(([h, t, ds]) => [TOOL(W_Q(h)), t, ds])
+    .concat(GJ_PAGES.filter(([h]) => h !== "index.html" && !inFlow.has(h)).map(([h, t]) => [h, t, DESC[h] || ""]));
+  $g("moreTools").innerHTML = more.map(([h, t, ds]) => `<a class="tile" href="${h}"><b>${t}</b><span>${escG(ds)}</span></a>`).join("");
+  $g("moreN").textContent = `가끔 쓰는 화면 ${more.length}개 · 눌러서 펼치기`;
+  for (const id of ["progCard", "toolsCard", "pagesCard", "wkCard"]) $g(id).style.display = "none";
+  $g("moreCard").style.display = "";
+}
+if (WHO === "kim") { window.KIM_READY = true; renderKimHome(); }
 $g("wkTbl").innerHTML = `<tr>${W.map((w, i) => `<th class="${i + 1 === d ? "today" : ""}">${w} ${koMD(addD(mon, i)).replace(/\(.\)/, "")}</th>`).join("")}</tr><tr>${JOB.map((j, i) => `<td class="${i + 1 === d ? "today" : ""}">${escG(j)}</td>`).join("")}</tr>`;
 </script>
 </body></html>
