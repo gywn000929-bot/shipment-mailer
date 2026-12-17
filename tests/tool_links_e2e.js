@@ -9,6 +9,7 @@
 const { chromium } = require("playwright");
 const { spawn } = require("child_process");
 const http = require("http");
+const fs = require("fs");
 let bridge = null;
 const path = require("path");
 const ROOT = path.resolve(__dirname, "..");
@@ -80,20 +81,24 @@ const waitCfg = (p) => p.waitForFunction(() => typeof CONFIG !== "undefined" && 
       const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Sheet1"); return Array.from(XLSX.write(wb, { type: "array", bookType: "xlsx" })); });
     const today = { ok: true, today: { generated: "12/17 08:30", mails: [{ type: "vendor_reply", vendor: "필룩스", received: "2026-12-17 08:10",
       files: [{ name: "필룩스 회신.xlsx", id: "1217_필룩스_필룩스 회신.xlsx" }, { name: "견적.pdf", id: "1217_필룩스_견적.pdf" }] }] } };
-    // 브라우저는 127.0.0.1 로 가는 요청이 정말 이 PC로 갔는지 확인하므로, 가짜 응답 대신 이 PC에 작은 서버를 띄운다 (메일 작성기 프로그램과 같은 8765~8769 칸)
+    // 메일 작성기 프로그램 흉내: 이 PC에 작은 서버를 띄운다 (진짜와 같은 8765~8769 칸)
     bridge = http.createServer((req, res) => { const u = new URL(req.url, "http://127.0.0.1");
       const send = (code, body, type) => { res.writeHead(code, { "Content-Type": type, "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Private-Network": "true" }); res.end(body); };
       if (u.pathname === "/api/ping") return send(200, JSON.stringify({ app: "mailmaker" }), "application/json");
       if (u.pathname === "/api/inbox/today") return send(200, JSON.stringify(today), "application/json");
       if (u.pathname === "/api/inbox/file") return send(200, Buffer.from(reply), "application/octet-stream");
-      send(404, "", "text/plain"); });
+      const f = path.join(ROOT, decodeURIComponent(u.pathname));   // 그 밖의 주소는 화면 파일 (진짜 프로그램처럼 같은 주소에서 화면을 연다)
+      if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return send(404, "", "text/plain");
+      const ext = path.extname(f).toLowerCase();
+      send(200, fs.readFileSync(f), { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css", ".json": "application/json" }[ext] || "application/octet-stream"); });
     for (const port of [8765, 8766, 8767, 8768, 8769]) {
       const ok = await new Promise((r) => { bridge.once("error", () => r(false)); bridge.listen(port, "127.0.0.1", () => r(true)); });
       if (ok) break;
     }
     must(!!bridge.address(), "흉내 낸 메일 작성기 프로그램이 " + (bridge.address() || {}).port + " 칸에 켜짐");
     const q = await ctx.newPage();
-    await q.goto(BASE + "inbound.html?inbox=" + encodeURIComponent("1217_필룩스_필룩스 회신.xlsx") + "&slot=in");
+    // 브라우저는 다른 포트의 127.0.0.1 로 가는 요청을 막으므로, 진짜 메일 작성기처럼 그 프로그램 주소에서 화면을 연다
+    await q.goto(`http://127.0.0.1:${bridge.address().port}/inbound.html?inbox=` + encodeURIComponent("1217_필룩스_필룩스 회신.xlsx") + "&slot=in");
     await q.waitForFunction(() => typeof INB !== "undefined" && INB.items.length > 0, null, { timeout: 30000 })
       .catch(async (e) => { throw new Error(e.message + " / 화면 안내: " + (await q.textContent("#ibMsg").catch(() => "?"))); });
     must(await q.evaluate(() => INB.items[0].file === "필룩스 회신.xlsx" && INB.items[0].rows[0].recv === 90), "오늘 메일 정리의 「입고 파일에 넣기」 링크로 회신 엑셀이 들어감");
