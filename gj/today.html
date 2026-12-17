@@ -1,6 +1,6 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><title>오늘 할 일</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="gj.css?v=4"><script src="gj.js?v=8"></script>
+<link rel="stylesheet" href="gj.css?v=4"><script src="gj.js?v=9"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><link rel="stylesheet" href="../css/font.css?v=1"></head><body>
 <main>
 <section class="card"><h2>이번 주 체크 <small id="wk"></small></h2>
@@ -15,7 +15,7 @@
 </main>
 <script>
 gjHeader("오늘 할 일", "요일마다 할 일 체크");
-const TOOLS = { mon: TOOL("index.html?who=kim&mode=mon"), wed: TOOL("index.html?who=kim&mode=wed"), po: TOOL("index.html?who=kim&mode=po"), ket: TOOL("ket.html?who=kim"), pal: TOOL("pallet.html?who=kim"), air: "https://gywn000929-bot.github.io/air-confirm/", diff: "diff.html" };
+const TOOLS = { mon: TOOL("index.html?who=kim&mode=mon"), po: TOOL("index.html?who=kim&mode=po"), pal: TOOL("pallet.html?who=kim"), air: "https://gywn000929-bot.github.io/air-confirm/", diff: "diff.html" };
 const BASE = GJ_ROUTINE;   // gj.js
 const now = new Date(), mon = mondayG(now), wkKey = ymdG(mon), KEY = "gj_today_v1", XKEY = "gj_today_extra_v1";
 let st = lsG.get(KEY, {}); if (st.week !== wkKey) st = { week: wkKey, done: {} };
