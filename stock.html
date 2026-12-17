@@ -1,0 +1,52 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>재고 리스트 만들기</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<script src="js/xlsfix.js?v=1"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<link rel="stylesheet" href="css/base.css?v=3">
+<script src="js/core.js?v=16" defer></script>
+<script src="js/stock.js?v=1" defer></script>
+<link rel="stylesheet" href="css/plain.css?v=5">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><link rel="stylesheet" href="css/font.css?v=1">
+<style>
+ .chk{display:inline-flex;align-items:center;gap:4px;margin:3px 10px 3px 0;font-size:14px;white-space:nowrap}
+ #skTbl td.n,#skTbl th.n{text-align:right}
+ #skTbl input.q{width:110px;text-align:right}
+ #skTbl tr.add td{background:#eef6ff}
+ #skTbl tr.tot td{font-weight:700;border-top:2px solid #111}
+ .flt{margin:6px 0}
+ .flt b{display:inline-block;min-width:70px}
+</style>
+</head><body>
+<header><h1>📋 재고 리스트 만들기</h1><span class="hint">ERP 출고(대기) 엑셀을 넣으면 연호 재고리스트와 같은 양식(품목명△ · 출고수량 · 팔레트/수량 칸)으로 만듭니다. 파일은 이 PC 밖으로 나가지 않습니다.</span><span class="sp"></span>
+<a class="btn" data-nav href="ket.html">📦 KET 대기건</a><a class="btn" data-nav href="index.html">📮 메일 작성기</a></header>
+<main>
+<div class="full"><div class="steps"><span>1. ERP 출고 엑셀 넣기</span><span>2. 출고일자 · 공장 고르기</span><span>3. 빠진 품목 붙여넣기 (선택)</span><span>4. 엑셀 받기</span></div></div>
+
+<section class="card full"><h2><span class="step">1</span> ERP 엑셀 넣기</h2>
+ <div class="drop" id="skDrop"><b>ERP 출고 엑셀 넣기</b> (예: ket 대기.xls, 출고현황.xls) — 여러 개 같이 넣어도 됩니다
+  <small>품목명(품목명△) · 출고수량 열을 읽습니다. 입고현황(입고수량)이나 미납조회(미납수량) 엑셀도 읽습니다.</small></div>
+ <input type="file" id="skFiles" accept=".xls,.xlsx" multiple hidden>
+ <div id="skSrc" class="hint"></div>
+</section>
+
+<section class="card full"><h2><span class="step">2</span> 넣을 줄 고르기</h2>
+ <div id="skFilters" class="hint">파일을 넣으면 출고일자 · 공장 · 파렛트 · 거래처 목록이 나옵니다.</div>
+ <div class="row" style="margin-top:8px"><label>제목 (A1)</label><input id="skTitle" value="에어" style="width:160px">
+  <label>날짜 (B1)</label><input type="date" id="skDate"></div>
+</section>
+
+<section class="card full"><h2><span class="step">3</span> ERP에 없는 품목 더하기 <span class="muted">— 선택</span></h2>
+ <div class="hint">선박리스트 Air up 시트 등에서 <b>품목명 · 수량</b> 두 칸을 복사해 붙여 넣으세요. 같은 품목명이 이미 있으면 수량을 더합니다.</div>
+ <textarea id="skPaste" class="mail" style="min-height:90px" placeholder="25045HP-07 BLU	1000&#10;SMH200-13H BLU	2000"></textarea>
+</section>
+
+<section class="card full"><h2><span class="step">4</span> 재고 리스트</h2>
+ <div id="skSum" class="box"></div>
+ <div class="btns"><button class="ok" id="btnSkDl">📥 엑셀 받기</button><button class="sm" id="btnSkCopy">📋 표 복사 (품목명 · 수량)</button><button class="sm" id="btnSkReset">고친 수량 되돌리기</button></div>
+ <div class="gwrap"><table class="grid" id="skTbl"></table></div>
+ <div class="hint">품목명 오름차순(ERP 품목명△ 순). 수량 칸을 고칠 수 있고, 0으로 만들면 엑셀에서 빠집니다. 파란 줄 = 3번에서 붙여 넣은 품목.</div>
+</section>
+</main><div class="toast" id="toast"></div>
+<script>window.addEventListener("DOMContentLoaded", () => { document.querySelectorAll("a[data-nav]").forEach((a) => { a.href += location.search; }); initStock(); });</script>
+</body></html>
