@@ -88,7 +88,7 @@ const ids = (page, sel) => page.$$eval(sel, (x) => x.map((t) => t.id));
     const c4 = await ctxAt(browser, MON), h = await c4.newPage();
     await h.goto(BASE + "gj/index.html?who=kim");
     must(!(await h.$("#lnkDash")) && /출하 요청 메일 보내는 날/.test(await h.textContent("#todayBox")), "계장님 홈: 대시보드 링크 없음, 오늘 안내 그대로");
-    must((await ids(h, "#cardsToday .tile"))[0] === "c_mon", "계장님 홈: 월요일 카드 그대로");
+    must((await ids(h, "#cardsToday .flow"))[0] === "f_mon", "계장님 홈: 월요일 버튼 맨 위");
     await h.goto(BASE + "gj/index.html?who=nam");
     must((await h.getAttribute("#lnkDash", "href")) === "dash.html", "남효주 PC 홈: 📊 내 대시보드 링크");
     await c4.close();

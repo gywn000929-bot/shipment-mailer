@@ -50,10 +50,15 @@ async function waitMails(page) { await page.waitForFunction(() => typeof RESULT 
     console.log("월요일 홈");
     const c = await ctxAt(browser, MON), h = await c.newPage();
     await h.goto(BASE + "gj/index.html?who=kim");
-    const firstToday = await h.$$eval("#cardsToday .tile", (x) => x.map((t) => t.id));
-    must(firstToday[0] === "c_mon" && firstToday.includes("c_pal") && firstToday.includes("c_diff"), "월요일: 오늘 카드 맨 위 = " + firstToday.join(","));
-    must(await h.$$eval("#cardsToday .tile .tag", (x) => x.length) === firstToday.length, "오늘 카드에 「오늘」 표시");
-    must((await h.textContent("#c_mon .need")).includes("선박 및 에어리스트"), "카드마다 넣을 파일 한 줄");
+    const firstToday = await h.$$eval("#cardsToday .flow", (x) => x.map((t) => t.id));
+    must(firstToday[0] === "f_mon" && !!(await h.$("#f_mon #c_pal")) && !!(await h.$("#f_mon #c_diff")), "월요일: 오늘 버튼 맨 위 = " + firstToday.join(",") + ", 리스트 비교·파렛트는 월요일 메일 아래 「이어서」");
+    must(await h.$$eval("#cardsToday .flow .tag", (x) => x.length) === firstToday.length, "오늘 버튼에 「오늘」 표시");
+    must((await h.textContent("#c_mon .need")).includes("선박 및 에어리스트"), "버튼마다 넣을 파일 한 줄");
+    must((await h.$$eval(".flow", (x) => x.length)) === 5, "계장님 홈: 하는 일 버튼 5개");
+    for (const id of ["#progCard", "#toolsCard", "#pagesCard", "#wkCard"]) must(!(await h.isVisible(id)), "계장님 홈: " + id + " 접힘");
+    must(await h.isVisible("#moreCard") && !(await h.isVisible("#moreTools")), "계장님 홈: 더 보기는 눌러야 펼쳐짐");
+    must((await h.$$eval(".gjnav a, nav a", (x) => x.length)) <= 6, "계장님 홈: 위쪽 메뉴 5개 안팎");
+    must(!!(await h.$("#tdList input[data-k='1-0']")), "계장님 홈: 오늘 할 일 체크 칸");
     await h.setInputFiles("#wFile", NOT_LIST);
     await h.waitForFunction(() => /아닌 것 같아요/.test(document.getElementById("wDrop").textContent));
     must(!(await h.evaluate(() => WeekFile.info())), "리스트가 아닌 엑셀은 보관하지 않고 쉬운 말로 안내");
@@ -99,13 +104,12 @@ async function waitMails(page) { await page.waitForFunction(() => typeof RESULT 
 
     // 이번 주 진행
     await h.goto(BASE + "gj/index.html?who=kim");
-    const rows = await h.$$eval("#prog tr", (x) => x.map((r) => r.textContent));
-    must(rows.length >= 9, `이번 주 진행 표 ${rows.length - 1}줄`);
-    must(rows.some((r) => /발주 점검/.test(r) && /리스트만 넣음/.test(r)), "발주 점검 리스트만 넣음 표시");
-    must(!rows.some((r) => /연호|KET 대기건|수요일 금요일 에어/.test(r)), "계장님 홈: 남효주만 하는 카드(수요일 에어 메일·KET 대기건·연호) 없음");
-    must(!(await h.$$eval(".tile", (x) => x.map((t) => t.id))).some((id) => ["c_wed", "c_ket", "c_yh"].includes(id)), "계장님 홈: 남효주만 하는 카드 타일 없음");
-    const toolsK = await h.$$eval("#allTools a", (x) => x.map((a) => a.getAttribute("href") + " " + a.textContent));
-    must(toolsK.length > 10 && !toolsK.some((t) => /yeonho\.html|ket\.html|REMAIN/.test(t)), "계장님 모든 도구: 연호·KET 대기건·수요일 REMAIN 없음");
+    must(/리스트만 넣음/.test(await h.textContent("#f_ord .st")), "발주 점검 버튼에 리스트만 넣음 표시");
+    const flowTx = await h.$$eval(".flow", (x) => x.map((r) => r.textContent).join(" "));
+    must(!/연호|KET 대기건|수요일 금요일 에어/.test(flowTx), "계장님 홈: 남효주만 하는 일(수요일 에어 메일·KET 대기건·연호) 없음");
+    must(!(await h.$$eval("#cardsToday a, #cardsRest a", (x) => x.map((t) => t.id))).some((id) => ["c_wed", "c_ket", "c_yh"].includes(id)), "계장님 홈: 남효주만 하는 버튼 없음");
+    const toolsK = await h.$$eval("#moreTools a", (x) => x.map((a) => a.getAttribute("href") + " " + a.textContent));
+    must(toolsK.length > 10 && !toolsK.some((t) => /(^|\/)(yeonho|ket|list|gyejang|stock)\.html|수요일 REMAIN/.test(t)), "계장님 더 보기: 연호·KET 대기건·수요일 REMAIN·리스트 만들기·리스트 공유 메일·재고 리스트 없음");
     await h.goto(BASE + "gj/index.html?who=nam");
     const rowsN = await h.$$eval("#prog tr", (x) => x.map((r) => r.textContent));
     must(rowsN.some((r) => /연호/.test(r) && /했음/.test(r)), "남효주 홈: 연호 했음 표시");
@@ -124,8 +128,8 @@ async function waitMails(page) { await page.waitForFunction(() => typeof RESULT 
     console.log("수요일 · 다음 주");
     const c2 = await ctxAt(browser, WED), h2 = await c2.newPage();
     await h2.goto(BASE + "gj/index.html?who=kim");
-    const t2 = await h2.$$eval("#cardsToday .tile", (x) => x.map((t) => t.id));
-    must(!t2.includes("c_wed") && !t2.includes("c_ket") && (await h2.$$eval("#cardsToday .tile .tag", (x) => x.length)) === 0, "수요일 계장님 홈: 수요일 메일·KET 카드 없고 「오늘」 표시도 없음 = " + t2.join(","));
+    const t2 = await h2.$$eval("#cardsToday .flow", (x) => x.map((t) => t.id));
+    must(!t2.includes("f_wed") && !t2.includes("f_ket") && t2.length === 5 && (await h2.$$eval("#cardsToday .tag", (x) => x.length)) === 0, "수요일 계장님 홈: 버튼 5개, 「오늘」 표시 없음 = " + t2.join(","));
     must(!/쉬는 날/.test(await h2.textContent("#cardsH")), "수요일 계장님 홈: 쉬는 날 안내가 나오지 않음");
     await h2.goto(BASE + "gj/index.html?who=nam");
     const t3 = await h2.$$eval("#cardsToday .tile", (x) => x.map((t) => t.id));
