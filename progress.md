@@ -13,7 +13,7 @@
 - 입고 파일: 본문 표로 회신하는 6개 업체(필룩스·대아산업·번영하이테크·성우실업·위성단자·태양단자) 표 붙여넣기(js/inbound_paste.js). HTML 표·엑셀 글자 둘 다, 선박·에어 표 나눠 읽음, 업체는 품목지정·MAKER·리스트로 짐작.
 - 오늘 메일 정리의 업체 회신 엑셀 → 입고 파일 바로 넣기(📧 버튼, ?inbox= 링크). inbox-pick.js data-ext·data-wait, inbox_rules.json vendor_reply에 page/slot. PC의 inbox_rules.json도 바꿔야 링크가 보임.
 - 업무 도우미 「🧾 요청·입고 대조」(gj/track.html): 입고 파일에 넣은 회신(localStorage gj_track_v1, 최근 8주)과 리스트 요청 수량을 품목별로, 부족·초과만 보기, 엑셀 받기. gj.js v=8.
-- 점검: tests/tool_links_e2e.js(CI). Outlook 임시보관함·PC 프로그램 연결은 확인 못 함.
+- 점검: tests/tool_links_e2e.js(CI 통과). 메일 첨부 확인은 흉내 프로그램 주소에서 화면을 열고(점검용 브라우저는 다른 포트 127.0.0.1 요청을 막음), 로컬 네트워크 허용 표시는 그 화면에서만 뺌. Outlook 임시보관함·PC 프로그램 연결은 확인 못 함.
 
 ## 2026-12-17 · 홈: 오늘 할 카드 · 이번 주 리스트 한 번만 넣기 (PR #151)
 - 홈(gj/index.html) 「바로 만들기」를 오늘 요일 카드가 맨 위(「오늘」 표시)로 오게 바꿈. 월=월요일 메일·파렛트·리스트 비교, 화·목=회신 정리, 수=수요일 메일·KET, 목=PO, 금=에어·KET. 주말은 원래 순서.
