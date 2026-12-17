@@ -8,7 +8,7 @@
 
 ---
 
-## 2026-12-17 · 효주 님 내 대시보드 (PR 번호는 올린 뒤 기록, 사용자 확인 뒤 머지)
+## 2026-12-17 · 효주 님 내 대시보드 (PR #154, 사용자 확인 뒤 머지)
 - 새 화면 gj/dash.html 「내 대시보드」. 계장님 홈(gj/index.html)은 그대로 두고, 남효주 홈 안내 줄에만 「📊 내 대시보드」 링크 추가(lnkDash).
 - 칸: 오늘 할 일(my.html 체크리스트와 같은 저장소 mailmaker_mytodo 공유) · 이번 주 리스트(WeekFile, list.html에서 만들면 자동 보관) · 바로 만들기(오늘 요일 카드 먼저) · 이번 주 진행 · 이번 주 한눈에 · 모든 도구 · 업무 도우미. 모든 도구 링크에 who=nam.
 - 효주 님만 하는 일 카드: 수요일 에어 메일(index.html?mode=wed), KET 대기건(ket.html, 화·수·목), 연호 발주(yeonho.html, 월·수). 내 업체 출하 요청은 index.html?mode=mon&mine=1.
