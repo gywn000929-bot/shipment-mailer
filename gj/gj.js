@@ -6,12 +6,12 @@ const GJ_PAGES = [
   ["calendar.html", "📅 달력"], ["closing.html", "📋 월말 마감"], ["calc.html", "🧮 계산기"], ["words.html", "📖 용어"],
   ["report.html", "📊 주간 보고"], ["away.html", "🏖 부재 인수인계"], ["help.html", "🆘 막힐 때"], ["print.html", "🖨 한 장 요약"],
 ];
-/* 누구 PC인지(주소 ?who=kim|nam → 아니면 메일 작성기에서 고른 설정 파일). 계장님 PC는 위쪽 메뉴를 자주 쓰는 것만 */
+/* 누구 PC인지(주소 ?who=kim|nam → 아니면 메일 작성기에서 고른 설정 파일). 계장님 PC는 위쪽 메뉴를 자주 쓰는 것만(홈 · 내 대시보드 · 오늘 할 일 · 회신 · 업체 · 막힐 때) */
 const GJ_WHO = (() => { const q = new URLSearchParams(location.search).get("who"); if (q === "kim" || q === "nam") return q; try { return localStorage.getItem("mailmaker_cfg") === "config_kim.xlsx" ? "kim" : "nam"; } catch (e) { return "nam"; } })();
-const GJ_NAV_KIM = ["index.html", "today.html", "replies.html", "vendors.html", "help.html"];
+const GJ_NAV_KIM = ["index.html", "kdash.html", "today.html", "replies.html", "vendors.html", "help.html"];
 /* 남효주 PC 위쪽 메뉴: 홈 · 내 대시보드 · 자주 여는 화면만(나머지는 홈의 「더 보기」) */
 const GJ_NAV_NAM = ["index.html", "dash.html", "sent.html", "replies.html", "vendors.html", "help.html"];
-const GJ_NAV_TITLE = { "dash.html": "📊 내 대시보드" };
+const GJ_NAV_TITLE = { "dash.html": "📊 내 대시보드", "kdash.html": "📊 내 대시보드" };   // kdash = 계장님 대시보드
 const TOOL = (p) => "../" + p;   // 실제 메일·엑셀을 만드는 화면(한 단계 위 폴더)
 const $g = (id) => document.getElementById(id);
 const escG = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));

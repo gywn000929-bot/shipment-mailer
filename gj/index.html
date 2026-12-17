@@ -2,7 +2,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <script src="../js/xlsfix.js?v=1"></script>
-<link rel="stylesheet" href="gj.css?v=4"><script src="gj.js?v=11"></script><script src="../js/weekfile.js?v=2"></script>
+<link rel="stylesheet" href="gj.css?v=4"><script src="gj.js?v=12"></script><script src="../js/weekfile.js?v=2"></script>
 <style>
 .wdrop{border:2px dashed #b9c7dc;border-radius:12px;padding:14px 16px;background:#f8fafd;cursor:pointer;color:var(--mut)}
 .wdrop.over{background:var(--sky);border-color:var(--navy2)}.wdrop.has{border-style:solid;border-color:var(--ok);background:var(--okbg);color:var(--txt)}
@@ -222,7 +222,7 @@ function renderFlowHome() {
   let s = lsG.get(KEY, {}); if (s.week !== WK) s = { week: WK, done: {} };
   $g("todayBox").innerHTML = `<b>${escG(TODAY[d][0])}</b>` + (items.length ? `<ul id="tdList">${items.map((it, i) => { const k = `${d}-${i}`;
       return `<li class="${s.done[k] ? "done" : ""}"><label><input type="checkbox" data-k="${k}" ${s.done[k] ? "checked" : ""}><span>${escG(it[0])}</span></label>${it[1] && RT[it[1]] ? ` <a href="${RT[it[1]]}"${it[1] === "air" ? ' target="_blank" rel="noopener"' : ""}>열기 →</a>` : ""}</li>`; }).join("")}</ul>` : `<br>${escG(TODAY[d][1])}`)
-    + `<div class="hint" style="margin-top:6px"><a href="today.html">이번 주 전체 보기 →</a></div>`;
+    + `<div class="hint" style="margin-top:6px"><a id="lnkKDash" href="kdash.html">📊 내 대시보드</a>에서 이번 주에 한 일을 한눈에 봅니다. <a href="today.html">이번 주 전체 보기 →</a></div>`;
   $g("todayBox").onchange = (e) => { const k = e.target.dataset.k; if (!k) return; s = lsG.get(KEY, {}); if (s.week !== WK) s = { week: WK, done: {} }; s.done[k] = e.target.checked; lsG.set(KEY, s); e.target.closest("li").classList.toggle("done", e.target.checked); };
   }
   /* 더 보기: 버튼에 이미 있는 화면은 빼고 한 곳에 */
