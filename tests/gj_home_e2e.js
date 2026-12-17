@@ -1,0 +1,117 @@
+// 홈(gj/index.html) 「오늘 할 카드 · 이번 주 리스트 한 번만 넣기 · 넣을 파일 안내 · 이번 주 진행」 확인.
+// 실행: 저장소 루트에서  LC_ALL=C.UTF-8 node tests/gj_home_e2e.js [스크린샷 폴더]
+// 확인하는 것
+//  1) 월요일·수요일에 그 요일 카드가 맨 위(「오늘」 표시)
+//  2) 홈에 리스트가 아닌 엑셀을 넣으면 쉬운 말 안내, 보관하지 않음 / 리스트를 넣으면 보관
+//  3) 📅 월요일 메일 카드 → 보관한 리스트가 자동으로 들어가 만든 메일이, 같은 파일을 직접 넣어 만든 메일과 똑같다
+//  4) 발주 점검 ①·연호 ②·업체별 품목·리스트 비교 「전」 칸에 보관한 리스트가 들어간다
+//  5) 메일 작성기 선박리스트 칸에 리스트가 아닌 엑셀을 넣으면 칸 안에 안내가 나온다
+//  6) 이번 주 진행 표에 카드마다 줄이 있다
+const { chromium } = require("playwright");
+const { spawn } = require("child_process");
+const path = require("path");
+const ROOT = path.resolve(__dirname, "..");
+const PORT = 8000 + Math.floor(Math.random() * 900), BASE = `http://127.0.0.1:${PORT}/`;
+const SHOT = process.argv[2] || "";
+const LIST = path.join(ROOT, "sample/ship_sample.xlsx"), NOT_LIST = path.join(ROOT, "config_kim.xlsx");
+const MON = new Date("2026-12-14T10:00:00+09:00"), WED = new Date("2026-12-16T10:00:00+09:00");
+const errs = [];
+const must = (ok, msg) => { if (!ok) throw new Error(msg); console.log("  ✓ " + msg); };
+
+async function ctxAt(browser, when) {
+  const ctx = await browser.newContext({ viewport: { width: 1400, height: 1000 }, locale: "ko-KR", timezoneId: "Asia/Seoul" });
+  await ctx.clock.install({ time: when });
+  await ctx.route(/pretendard|fonts\./, (r) => r.fulfill({ body: "", contentType: "text/css" }));
+  if (process.env.XLSX_LOCAL) await ctx.route("**/xlsx.bundle.js", (r) => r.fulfill({ path: process.env.XLSX_LOCAL, contentType: "text/javascript" }));
+  ctx.on("page", (p) => p.on("pageerror", (e) => errs.push(p.url().split("/").pop() + ": " + e.message)));
+  return ctx;
+}
+const mailsOf = (page) => page.evaluate(() => (RESULT.mails || []).map((m) => ({ v: m.vendor, s: m.subject, to: m.to, cc: m.cc, b: m.body, a: (m.attachments || []).map((x) => x.name || x.filename || String(x)) })));
+async function waitMails(page) { await page.waitForFunction(() => typeof RESULT !== "undefined" && RESULT.mails && RESULT.mails.length > 0, null, { timeout: 30000 }); await page.waitForTimeout(500); }
+
+(async () => {
+  const srv = spawn("python3", ["-m", "http.server", String(PORT), "--bind", "127.0.0.1"], { cwd: ROOT, stdio: "ignore" });
+  for (let i = 0; i < 50; i++) { try { if ((await fetch(BASE)).ok) break; } catch (e) {} await new Promise((r) => setTimeout(r, 100)); }
+  const browser = await chromium.launch();
+  try {
+    // ── 기준: 리스트를 메일 작성기에 직접 넣어 만든 메일 (보관된 리스트 없음)
+    console.log("기준 메일 (직접 넣기)");
+    const c0 = await ctxAt(browser, MON), p0 = await c0.newPage();
+    await p0.goto(BASE + "index.html?who=kim&mode=mon");
+    await p0.waitForFunction(() => typeof CONFIG !== "undefined" && !!CONFIG, null, { timeout: 30000 });
+    must(await p0.$$eval("#dropShip .wfUse", (x) => x.length) === 0, "보관한 리스트가 없으면 다시 넣기 버튼이 없음");
+    await p0.setInputFiles("#ship", LIST); await waitMails(p0);
+    const base = await mailsOf(p0);
+    must(base.length > 0, `직접 넣어 만든 메일 ${base.length}통`);
+    await c0.close();
+
+    // ── 월요일 홈
+    console.log("월요일 홈");
+    const c = await ctxAt(browser, MON), h = await c.newPage();
+    await h.goto(BASE + "gj/index.html?who=kim");
+    const firstToday = await h.$$eval("#cardsToday .tile", (x) => x.map((t) => t.id));
+    must(firstToday[0] === "c_mon" && firstToday.includes("c_pal") && firstToday.includes("c_diff"), "월요일: 오늘 카드 맨 위 = " + firstToday.join(","));
+    must(await h.$$eval("#cardsToday .tile .tag", (x) => x.length) === firstToday.length, "오늘 카드에 「오늘」 표시");
+    must((await h.textContent("#c_mon .need")).includes("선박 및 에어리스트"), "카드마다 넣을 파일 한 줄");
+    await h.setInputFiles("#wFile", NOT_LIST);
+    await h.waitForFunction(() => /아닌 것 같아요/.test(document.getElementById("wDrop").textContent));
+    must(!(await h.evaluate(() => WeekFile.info())), "리스트가 아닌 엑셀은 보관하지 않고 쉬운 말로 안내");
+    await h.setInputFiles("#wFile", LIST);
+    await h.waitForFunction(() => /ship_sample\.xlsx/.test(document.getElementById("wDrop").textContent) && !!WeekFile.info());
+    must((await h.textContent("#wDrop")).includes("선박"), "리스트 보관: " + (await h.textContent("#wDrop")).trim().slice(0, 60));
+    must((await h.getAttribute("#c_mon", "href")).includes("wf=1"), "월요일 메일 카드 주소에 자동 넣기 표시");
+    if (SHOT) await h.screenshot({ path: SHOT + "/home_mon.png", fullPage: true });
+
+    // 📅 월요일 메일 카드 → 자동으로 리스트가 들어가 메일이 만들어짐 → 직접 넣은 것과 같음
+    console.log("월요일 메일 (보관한 리스트로)");
+    await h.click("#c_mon");
+    await h.waitForURL(/index\.html/);
+    await waitMails(h);
+    must((await h.textContent("#shipName")).includes("ship_sample.xlsx"), "선박리스트 칸에 보관한 리스트가 들어감");
+    const again = await mailsOf(h);
+    must(JSON.stringify(again) === JSON.stringify(base), `만든 메일 ${again.length}통이 직접 넣은 것과 받는 사람·제목·본문·첨부까지 같음`);
+    if (SHOT) await h.screenshot({ path: SHOT + "/mailer_wf.png" });
+
+    // 다른 화면의 리스트 칸
+    console.log("다른 화면");
+    const b = await c.newPage(); await b.goto(BASE + "balju.html?wf=1"); await b.waitForURL(/solo=ord/);
+    await b.waitForFunction(() => /ship_sample/.test(document.getElementById("ordListName").textContent), null, { timeout: 20000 });
+    must(true, "발주 점검 ① 칸에 들어감 (보관 리스트로 열기)");
+    const y = await c.newPage(); await y.goto(BASE + "yeonho.html?wf=1");
+    await y.waitForFunction(() => /ship_sample/.test(document.querySelector('.drop[data-k="list"] .st').textContent), null, { timeout: 20000 });
+    must(true, "연호 ② 칸에 들어감");
+    const l = await c.newPage(); await l.goto(BASE + "gj/look.html");
+    await l.waitForSelector("#drop .wfUse"); await l.click("#drop .wfUse");
+    await l.waitForFunction(() => /ship_sample\.xlsx · 선박/.test(document.getElementById("fname").textContent));
+    must(true, "업체별 품목: 다시 넣기 버튼으로 들어감, 파일 고르는 창은 안 열림");
+    const df = await c.newPage(); await df.goto(BASE + "gj/diff.html?wf=1");
+    await df.waitForFunction(() => /ship_sample/.test(document.getElementById("nA").textContent) && document.getElementById("nB").textContent === "아직 없음");
+    must(true, "리스트 비교: 「전」 칸에만 들어감");
+
+    // 메일 작성기에 리스트 아닌 엑셀
+    const w = await c.newPage(); await w.goto(BASE + "index.html?who=kim&mode=mon");
+    await w.waitForSelector("#dropShip .wfUse");
+    await w.setInputFiles("#ship", NOT_LIST);
+    await w.waitForSelector("#dropShip .wfWarn");
+    must((await w.textContent("#dropShip .wfWarn")).includes("아닌 것 같아요"), "메일 작성기: 리스트 아닌 엑셀이면 칸 안에 안내");
+    must((await w.evaluate(() => WeekFile.info().name)) === "ship_sample.xlsx", "잘못 넣은 파일로 보관 리스트가 바뀌지 않음");
+
+    // 이번 주 진행
+    await h.goto(BASE + "gj/index.html?who=kim");
+    const rows = await h.$$eval("#prog tr", (x) => x.map((r) => r.textContent));
+    must(rows.length >= 12, `이번 주 진행 표 ${rows.length - 1}줄`);
+    must(rows.some((r) => /연호/.test(r) && /했음/.test(r)) && rows.some((r) => /발주 점검/.test(r) && /리스트만 넣음/.test(r)), "연호 했음 · 발주 점검 리스트만 넣음 표시");
+    if (SHOT) await h.screenshot({ path: SHOT + "/home_after.png", fullPage: true });
+    await c.close();
+
+    // ── 수요일·다음 주
+    console.log("수요일 · 다음 주");
+    const c2 = await ctxAt(browser, WED), h2 = await c2.newPage();
+    await h2.goto(BASE + "gj/index.html?who=kim");
+    const t2 = await h2.$$eval("#cardsToday .tile", (x) => x.map((t) => t.id));
+    must(t2[0] === "c_wed" && t2.includes("c_ket") && !t2.includes("c_mon"), "수요일: 오늘 카드 = " + t2.join(","));
+    await c2.close();
+  } finally { await browser.close(); srv.kill(); }
+  if (errs.length) throw new Error("페이지 오류: " + errs.join(" / "));
+  console.log("OK");
+})().catch((e) => { console.error("FAIL:", e.message || e); process.exit(1); });

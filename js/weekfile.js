@@ -1,0 +1,145 @@
+/* 이번 주 리스트 한 번만 넣기 (홈·메일 작성기·발주 점검·연호·업체별 품목·리스트 비교가 같이 씀)
+   - 「선박 및 에어리스트」 엑셀을 어느 화면에든 한 번 넣으면 이 PC 브라우저(IndexedDB)에 그 주 동안 보관한다.
+   - 다른 화면의 리스트 칸에 「↺ 이번 주 리스트 다시 넣기」 버튼이 생긴다. 누르면 사람이 파일을 넣은 것과 똑같이
+     그 칸에 파일을 넣고 change 이벤트를 보낸다 → 원래 화면의 동작·결과는 바뀌지 않는다.
+   - 파일은 PC 밖으로 나가지 않는다(서버·외부 주소에 보내지 않음). 주가 바뀌면 지난 주 파일은 쓰지 않는다.
+   - 리스트 같지 않은 파일이면 저장하지 않고, 칸 안에 쉬운 말로 알려 준다(원래 화면 동작은 막지 않음).
+   저장 이름(바꾸지 않는다): IndexedDB "gj_weekfile" / 저장소 "f" / 키 "list",  localStorage "gj_weekfile_v1"(이름·시각·쓴 곳) */
+"use strict";
+(function () {
+  const DB = "gj_weekfile", ST = "f", KEY = "list", META = "gj_weekfile_v1";
+  const p2 = (n) => String(n).padStart(2, "0");
+  const ymd = (d) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+  const monday = (d = new Date()) => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+  const thisWk = () => ymd(monday());
+  const stamp = (iso) => { const d = new Date(iso); return `${d.getMonth() + 1}/${d.getDate()}(${"일월화수목금토"[d.getDay()]}) ${p2(d.getHours())}:${p2(d.getMinutes())}`; };
+  const metaGet = () => { try { return JSON.parse(localStorage.getItem(META) || "null"); } catch (e) { return null; } };
+  const metaSet = (m) => { try { localStorage.setItem(META, JSON.stringify(m)); } catch (e) {} };
+
+  function idb() {
+    return new Promise((ok, no) => {
+      if (!window.indexedDB) return no(new Error("이 브라우저는 파일 보관을 지원하지 않습니다"));
+      const r = indexedDB.open(DB, 1);
+      r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains(ST)) r.result.createObjectStore(ST); };
+      r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+    });
+  }
+  async function idbDo(mode, fn) {
+    const db = await idb();
+    return new Promise((ok, no) => { const tx = db.transaction(ST, mode), req = fn(tx.objectStore(ST)); tx.oncomplete = () => { db.close(); ok(req && req.result); }; tx.onerror = () => { db.close(); no(tx.error); }; });
+  }
+
+  /* 리스트인지 보기: 맨 위 15줄 안에 [ITEM CD·MAKER·ETD…] 또는 [ITEM CD·MAKER·Purchase request(또는 Remain)] 머리글이 있는 시트 */
+  const hk = (v) => String(v ?? "").replace(/\s+/g, "").toUpperCase();
+  async function check(file) {
+    if (!/\.xlsx?$/i.test(file.name)) return { ok: false, why: "엑셀 파일(.xlsx·.xls)이 아닙니다." };
+    if (typeof XLSX === "undefined") return { ok: false, why: "" };
+    let wb; try { wb = XLSX.read(await file.arrayBuffer(), { type: "array", sheetRows: 20 }); } catch (e) { return { ok: false, why: "엑셀을 열지 못했습니다. 파일이 깨졌거나 암호가 걸려 있을 수 있어요." }; }
+    let ship = false, air = false;
+    for (const sn of wb.SheetNames) {
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: null }).slice(0, 15).map((r) => (r || []).map(hk));
+      if (rows.some((h) => h.includes("ITEMCD") && h.includes("MAKER") && h.some((c) => c.startsWith("ETD")))) ship = true;
+      if (rows.some((h) => h.includes("ITEMCD") && h.includes("MAKER") && (h.includes("PURCHASEREQUEST") || h.includes("REMAIN")))) air = true;
+    }
+    return ship || air ? { ok: true, ship, air } : { ok: false, why: "선박 표(ITEM CD·MAKER·ETD 칸)도 에어 표(Purchase request·Remain 칸)도 없습니다." };
+  }
+
+  async function save(file, from) {
+    const buf = await file.arrayBuffer(), at = new Date().toISOString(), wk = thisWk();
+    await idbDo("readwrite", (s) => s.put({ name: file.name, type: file.type, wk, at, buf }, KEY));
+    const old = metaGet(), used = old && old.wk === wk ? old.used || {} : {};
+    used[from] = at; metaSet({ wk, name: file.name, at, used });
+  }
+  function markUsed(from) { const m = metaGet(); if (m && m.wk === thisWk()) { m.used = m.used || {}; m.used[from] = new Date().toISOString(); metaSet(m); } }
+  /* 이번 주에 넣어 둔 리스트 정보 (없거나 지난 주 것이면 null) */
+  function info() { const m = metaGet(); return m && m.wk === thisWk() && m.name ? m : null; }
+  async function load() {
+    const r = await idbDo("readonly", (s) => s.get(KEY));
+    if (!r || r.wk !== thisWk()) return null;
+    return new File([r.buf], r.name, { type: r.type || "" });
+  }
+  async function clear() { try { await idbDo("readwrite", (s) => s.delete(KEY)); } catch (e) {} try { localStorage.removeItem(META); } catch (e) {} }
+
+  /* 화면마다 리스트 칸: zone(끌어다 놓는 곳) · input(파일 칸) · keep(여기에 넣은 파일을 이번 주 리스트로 보관할지) · warn(아니면 알려 줄지) */
+  const path = location.pathname;
+  const IN_GJ = /\/gj\//.test(path), PAGE = (path.split("/").pop() || "index.html");
+  const SPOTS = IN_GJ ? ({
+    "look.html": [{ zone: "#drop", input: "#file", from: "look", keep: true, warn: true }],
+    "diff.html": [{ zone: "#dA", input: "#fA", from: "diffA", keep: false, warn: false, auto: true, label: "↺ 이번 주 리스트를 「전」에 넣기" }, { zone: "#dB", input: "#fB", from: "diff", keep: true, warn: true }],
+  }[PAGE] || []) : ({
+    "index.html": [{ zone: "#dropShip", input: "#ship", from: "mon", keep: true, warn: true }, { zone: "#dropOrdList", input: "#ordList", from: "ord", keep: true, warn: true }],
+    "yeonho.html": [{ zone: '.drop[data-k="list"]', input: '.drop[data-k="list"] input', from: "yh", keep: true, warn: false }],
+  }[PAGE] || []);
+
+  function bar(spot) {
+    const z = document.querySelector(spot.zone); if (!z) return null;
+    let b = z.querySelector(".wfBar");
+    if (!b) {
+      b = document.createElement("div"); b.className = "wfBar";
+      b.style.cssText = "margin-top:8px;font-size:13px;line-height:1.5;text-align:left";
+      // 칸을 누르면 파일 고르는 창이 열리므로, 이 안의 클릭은 칸까지 올라가지 않게 막는다
+      b.addEventListener("click", (e) => { if (e.target.closest("button")) { e.preventDefault(); e.stopPropagation(); } });
+      z.appendChild(b);
+    }
+    return b;
+  }
+  function showReuse(spot) {
+    const b = bar(spot); if (!b) return; const m = info();
+    const btn = b.querySelector("button.wfUse"), warn = b.querySelector(".wfWarn");
+    if (!m) { if (btn) btn.remove(); return; }
+    const txt = `${spot.label || "↺ 이번 주 리스트 다시 넣기"} · ${m.name} (${stamp(m.at)} 넣음)`;
+    if (btn) { btn.textContent = txt; return; }
+    const nb = document.createElement("button"); nb.type = "button"; nb.className = "wfUse";
+    nb.style.cssText = "display:block;width:100%;padding:7px 10px;border:1px solid #2c5282;border-radius:8px;background:#e8f0fb;color:#1e3a5f;font:inherit;font-weight:700;cursor:pointer;white-space:normal;text-align:left";
+    nb.textContent = txt; nb.title = "이 PC에 보관해 둔 이번 주 「선박 및 에어리스트」를 이 칸에 넣습니다";
+    nb.addEventListener("click", () => use(spot));
+    b.insertBefore(nb, warn || null);
+  }
+  function showWarn(spot, text) {
+    const b = bar(spot); if (!b) return; let w = b.querySelector(".wfWarn");
+    if (!text) { if (w) w.remove(); return; }
+    if (!w) { w = document.createElement("div"); w.className = "wfWarn"; w.style.cssText = "margin-top:6px;padding:7px 10px;border-radius:8px;background:#fff4e0;color:#8a4b00;font-weight:600"; b.appendChild(w); }
+    w.textContent = text;
+  }
+  async function use(spot, quiet) {
+    let f = null; try { f = await load(); } catch (e) {}
+    if (!f) { showWarn(spot, "보관해 둔 이번 주 리스트가 없습니다. 리스트 엑셀을 직접 넣어 주세요."); showReuse(spot); return false; }
+    const inp = document.querySelector(spot.input); if (!inp) return false;
+    const dt = new DataTransfer(); dt.items.add(f);
+    USING = true;
+    try { inp.files = dt.files; inp.dispatchEvent(new Event("change", { bubbles: true })); } finally { USING = false; }
+    markUsed(spot.from); showWarn(spot, "");
+    if (!quiet && typeof toast === "function") toast(`이번 주 리스트(${f.name})를 넣었습니다.`);
+    else if (!quiet && typeof gjToast === "function") gjToast(`이번 주 리스트(${f.name})를 넣었습니다.`);
+    return true;
+  }
+  let USING = false;
+  /* 사람이 파일을 넣을 때(고르기·끌어다 놓기): 원래 화면보다 먼저(capture) 파일을 받아 두고, 리스트면 보관 */
+  async function took(spot, file) {
+    if (!file || USING) return;
+    const r = await check(file);
+    if (r.ok) {
+      showWarn(spot, "");
+      if (spot.keep) { try { await save(file, spot.from); } catch (e) { /* 보관 못 해도 원래 화면은 그대로 동작 */ } SPOTS.forEach(showReuse); }
+    } else if (spot.warn && r.why) {
+      showWarn(spot, `⚠ 이 파일은 「선박 및 에어리스트」가 아닌 것 같아요 (${file.name}). ${r.why} 남효주의 「선박 및 에어리스트의 건」 메일에 붙은 엑셀을 넣어 주세요.`);
+    }
+  }
+  function spotOf(el, key) { return SPOTS.find((s) => { const t = document.querySelector(s[key]); return t && (t === el || (key === "zone" && t.contains(el))); }); }
+  function wire() {
+    if (!SPOTS.length) return;
+    document.addEventListener("change", (e) => { const s = spotOf(e.target, "input"); if (s && e.target.files && e.target.files[0]) took(s, e.target.files[0]); }, true);
+    document.addEventListener("drop", (e) => { const s = e.target && e.target.closest ? spotOf(e.target, "zone") : null; if (s && e.dataTransfer && e.dataTransfer.files[0]) took(s, e.dataTransfer.files[0]); }, true);
+    SPOTS.forEach(showReuse);
+    // 홈에서 「이번 주 리스트로 열기」로 왔으면(?wf=1) 첫 번째 칸에 바로 넣는다. 메일 작성기는 설정을 다 불러온 뒤에 넣는다
+    if (new URLSearchParams(location.search).get("wf") === "1" && info()) {
+      const seen = (s) => document.querySelector(s.input) && document.querySelector(s.zone) && document.querySelector(s.zone).offsetParent !== null;
+      const spot = SPOTS.find((s) => s.auto && seen(s)) || SPOTS.find((s) => s.keep && seen(s)) || SPOTS.find((s) => s.keep);
+      let n = 0; const go = () => { const ready = typeof CONFIG === "undefined" || !!CONFIG; if (ready || ++n > 60) use(spot); else setTimeout(go, 250); };
+      setTimeout(go, 300);
+    }
+  }
+  if (document.readyState === "loading") window.addEventListener("DOMContentLoaded", () => setTimeout(wire, 0)); else setTimeout(wire, 0);
+
+  window.WeekFile = { info, load, save, check, clear, markUsed, thisWk, stamp };
+})();
