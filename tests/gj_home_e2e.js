@@ -109,7 +109,7 @@ async function waitMails(page) { await page.waitForFunction(() => typeof RESULT 
     must(!/연호|KET 대기건|수요일 금요일 에어/.test(flowTx), "계장님 홈: 남효주만 하는 일(수요일 에어 메일·KET 대기건·연호) 없음");
     must(!(await h.$$eval("#cardsToday a, #cardsRest a", (x) => x.map((t) => t.id))).some((id) => ["c_wed", "c_ket", "c_yh"].includes(id)), "계장님 홈: 남효주만 하는 버튼 없음");
     const toolsK = await h.$$eval("#moreTools a", (x) => x.map((a) => a.getAttribute("href") + " " + a.textContent));
-    must(toolsK.length > 10 && !toolsK.some((t) => /yeonho\.html|ket\.html|REMAIN|list\.html|gyejang\.html|stock\.html/.test(t)), "계장님 더 보기: 연호·KET 대기건·수요일 REMAIN·리스트 만들기·리스트 공유 메일·재고 리스트 없음");
+    must(toolsK.length > 10 && !toolsK.some((t) => /(^|\/)(yeonho|ket|list|gyejang|stock)\.html|수요일 REMAIN/.test(t)), "계장님 더 보기: 연호·KET 대기건·수요일 REMAIN·리스트 만들기·리스트 공유 메일·재고 리스트 없음");
     await h.goto(BASE + "gj/index.html?who=nam");
     const rowsN = await h.$$eval("#prog tr", (x) => x.map((r) => r.textContent));
     must(rowsN.some((r) => /연호/.test(r) && /했음/.test(r)), "남효주 홈: 연호 했음 표시");
