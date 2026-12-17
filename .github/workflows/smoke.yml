@@ -28,3 +28,7 @@ jobs:
         env:
           LC_ALL: C.UTF-8
         run: node .claude/skills/shipment-mailer-work/scripts/smoke.js
+      - name: 홈 화면 확인 (오늘 할 카드 · 이번 주 리스트 한 번만 넣기)
+        env:
+          LC_ALL: C.UTF-8
+        run: node tests/gj_home_e2e.js
