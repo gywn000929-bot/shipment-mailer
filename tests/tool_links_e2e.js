@@ -97,6 +97,9 @@ const waitCfg = (p) => p.waitForFunction(() => typeof CONFIG !== "undefined" && 
     }
     must(!!bridge.address(), "흉내 낸 메일 작성기 프로그램이 " + (bridge.address() || {}).port + " 칸에 켜짐");
     const q = await ctx.newPage();
+    // 진짜 PC에서는 브라우저가 「로컬 네트워크 접근」을 묻고 사람이 [허용]을 누른다. 점검용 브라우저는 누를 사람이 없어 막히므로 이 화면에서만 그 표시를 뺀다
+    await q.addInitScript(() => { const f = window.fetch.bind(window);
+      window.fetch = (u, o) => { if (o && "targetAddressSpace" in o) { o = { ...o }; delete o.targetAddressSpace; } return f(u, o); }; });
     // 브라우저는 다른 포트의 127.0.0.1 로 가는 요청을 막으므로, 진짜 메일 작성기처럼 그 프로그램 주소에서 화면을 연다
     await q.goto(`http://127.0.0.1:${bridge.address().port}/inbound.html?inbox=` + encodeURIComponent("1217_필룩스_필룩스 회신.xlsx") + "&slot=in");
     await q.waitForFunction(() => typeof INB !== "undefined" && INB.items.length > 0, null, { timeout: 30000 })
