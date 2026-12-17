@@ -114,7 +114,7 @@ async function waitMails(page) { await page.waitForFunction(() => typeof RESULT 
     const c2 = await ctxAt(browser, WED), h2 = await c2.newPage();
     await h2.goto(BASE + "gj/index.html?who=kim");
     const t2 = await h2.$$eval("#cardsToday .tile", (x) => x.map((t) => t.id));
-    must(!t2.includes("c_wed") && !t2.includes("c_ket") && !t2.includes("c_mon"), "수요일 계장님 홈: 수요일 메일·KET 카드 없음 = " + t2.join(","));
+    must(!t2.includes("c_wed") && !t2.includes("c_ket") && (await h2.$$eval("#cardsToday .tile .tag", (x) => x.length)) === 0, "수요일 계장님 홈: 수요일 메일·KET 카드 없고 「오늘」 표시도 없음 = " + t2.join(","));
     must(!/쉬는 날/.test(await h2.textContent("#cardsH")), "수요일 계장님 홈: 쉬는 날 안내가 나오지 않음");
     await h2.goto(BASE + "gj/index.html?who=nam");
     const t3 = await h2.$$eval("#cardsToday .tile", (x) => x.map((t) => t.id));
