@@ -1,0 +1,190 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>내 대시보드</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<script src="../js/xlsfix.js?v=1"></script>
+<link rel="stylesheet" href="gj.css?v=4"><script src="gj.js?v=12"></script><script src="../js/weekfile.js?v=2"></script>
+<style>
+/* 계장님 대시보드: 할 일은 5가지뿐. 맨 위 「오늘」 한 문장 + 버튼, 그 아래 「이번 주」 다섯 칸. 나머지는 조용하게 */
+:root{--k-navy:#1F4470;--k-steel:#2E5C8A;--k-tint:#EAF1F8;--k-line:#C3D0DE;--k-ok:#1E7A46;--k-okbg:#E6F4EC;--k-half:#9A5B00;--k-halfbg:#FFF3DC;--k-mut:#5A6472}
+main{max-width:980px;gap:28px}
+a:focus-visible,button:focus-visible,input:focus-visible,.kdrop:focus-visible{outline:3px solid #f5b301;outline-offset:2px}
+
+/* ① 오늘 */
+.hero{padding:6px 2px 0}
+.hero .date{margin:0;color:var(--k-mut);font-size:15px}
+.hero h2{margin:4px 0 0;font-size:28px;line-height:1.35;color:var(--k-navy);font-weight:800}
+.hero .sub{margin:6px 0 0;font-size:16px}
+.go{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}
+.go a{display:block;min-width:230px;padding:14px 18px;text-decoration:none;background:var(--k-steel);color:#fff;border:2px solid var(--k-steel)}
+.go a b{display:block;font-size:19px}.go a small{display:block;margin-top:2px;font-size:13.5px;color:#dde8f4}
+.go a:hover{background:var(--k-navy);border-color:var(--k-navy)}
+.go a.quiet{background:#fff;color:var(--k-navy);border-color:var(--k-line)}.go a.quiet small{color:var(--k-mut)}
+.go a.quiet:hover{background:var(--k-tint)}
+
+/* ② 이번 주 다섯 칸 */
+.wk h3,.side h3{margin:0 0 10px;font-size:17px}
+.wk h3 small,.side h3 small{font-weight:400;color:var(--k-mut);font-size:13.5px;margin-left:6px}
+.rail{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1px solid var(--k-line);border-top:4px solid var(--k-line)}
+.day{padding:12px 12px 14px;border-left:1px solid var(--k-line);min-height:150px;display:flex;flex-direction:column;gap:10px}
+.day:first-child{border-left:0}
+.day .dn{font-size:14px;color:var(--k-mut)}.day .dn b{font-size:22px;color:#000;margin-right:6px}
+.day.now{background:var(--k-tint);box-shadow:inset 0 4px 0 var(--k-navy);margin-top:-4px;padding-top:16px}
+.day.now .dn::after{content:"오늘";margin-left:6px;padding:1px 7px;background:var(--k-navy);color:#fff;font-size:12px;font-weight:700}
+.job{display:block;text-decoration:none;color:#000}
+.job b{display:block;font-size:15.5px}.job:hover b{text-decoration:underline}
+.mk{display:inline-block;margin-top:3px;padding:0 7px;font-size:12.5px;font-weight:700;background:#eef1f5;color:var(--k-mut)}
+.mk.ok{background:var(--k-okbg);color:var(--k-ok)}.mk.half{background:var(--k-halfbg);color:var(--k-half)}
+.job small{display:block;font-size:13px;color:var(--k-mut);line-height:1.45;margin-top:2px}
+.day .none{color:var(--k-mut);font-size:14px}
+.day label.tick{font-size:13.5px;display:flex;align-items:center;gap:6px;cursor:pointer}
+.day label.tick input{width:18px;height:18px;margin:0}
+.day.done{background:#fbfdfb}
+.day.done .dn b::before{content:"✓ ";color:var(--k-ok)}
+
+/* ③ 이번 주 리스트 · ④ 필요할 때 */
+.side{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:28px}
+.kdrop{border:1px dashed var(--k-line);padding:12px 14px;cursor:pointer;color:var(--k-mut);font-size:14.5px}
+.kdrop b{color:#000}.kdrop.over{background:var(--k-tint);border-color:var(--k-steel)}
+.kdrop.has{border-style:solid;border-color:var(--k-ok);background:var(--k-okbg);color:#000}
+.need a.job{padding:10px 0;border-bottom:1px solid var(--k-line)}.need a.job:first-of-type{padding-top:0}
+.more{font-size:14px;color:var(--k-mut)}.more a{margin-right:14px}
+
+@media(max-width:760px){
+  .hero h2{font-size:23px}.go a{min-width:0;flex:1 1 100%}
+  .rail{grid-template-columns:1fr;border-top-width:1px}
+  .day{border-left:0;border-top:1px solid var(--k-line);min-height:0;flex-direction:row;flex-wrap:wrap;align-items:flex-start;gap:6px 16px}
+  .day:first-child{border-top:0}.day .dn{flex:0 0 74px}.day > :not(.dn){flex:1 1 200px}
+  .day.now{margin-top:0;padding-top:12px;box-shadow:inset 4px 0 0 var(--k-navy)}
+  .side{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><link rel="stylesheet" href="../css/font.css?v=1"></head><body>
+<main>
+<section class="hero" id="hero">
+  <p class="date" id="dateLine"></p>
+  <h2 id="hello">오늘 할 일</h2>
+  <p class="sub" id="helloSub"></p>
+  <div class="go" id="todayJobs"></div>
+</section>
+
+<section class="wk">
+  <h3>이번 주 <small id="wkRange"></small></h3>
+  <div class="rail" id="rail"></div>
+  <p class="more" style="margin:10px 0 0">「했음」은 이 PC의 메일 작성기에서 「Outlook에서 보냈음」을 체크한 것으로 셉니다. <a href="today.html">이번 주 할 일 전체 보기</a></p>
+</section>
+
+<section class="side">
+  <div>
+    <h3>이번 주 리스트 <small>월요일 메일과 발주 점검에 그대로 들어가요</small></h3>
+    <div class="kdrop" id="wDrop" tabindex="0" role="button"></div>
+    <input type="file" id="wFile" accept=".xlsx,.xls,.xlsm" hidden>
+  </div>
+  <div class="need" id="needBox">
+    <h3>필요할 때</h3>
+  </div>
+</section>
+</main>
+<script>
+gjHeader("내 대시보드", "이번 주 할 일 한눈에");
+/* 이 화면은 계장님 PC 전용: 도구는 늘 계장님 설정(config_kim.xlsx)으로 연다 */
+const KQ = (h) => h + (h.includes("?") ? "&" : "?") + "who=kim";
+const now = new Date(), d = now.getDay(), MON = mondayG(now), WK = ymdG(MON), WK_END = addD(MON, 7);
+const inWk = (iso) => { const t = new Date(iso); return !isNaN(t) && t >= MON && t < WK_END; };
+const stampG = (iso) => (window.WeekFile ? WeekFile.stamp(iso) : koMD(new Date(iso)));
+const AIR_URL = "https://gywn000929-bot.github.io/air-confirm/";
+const TICK_KEY = "gj_today_v1", AIR_TICK = "5-0";   // 금요일 「에어 컨펌 도우미로 에어 컨펌을 합니다」 = 오늘 할 일 화면과 같은 칸
+
+/* 계장님 일 5가지. wf = 넣어 둔 이번 주 리스트가 자동으로 들어가는 일 */
+const JOBS = {
+  mon: { t: "📅 월요일 메일", d: "출하 요청 메일 + KET 긴급 자재", h: "index.html?mode=mon", wf: true },
+  rep: { t: "💬 회신 확인", d: "출하 요청 메일에 회신이 없는 업체", gj: "replies.html?who=kim" },
+  po:  { t: "📄 주문서 메일", d: "주문서 PDF로 업체별 메일", h: "index.html?mode=po" },
+  air: { t: "✈ 에어 컨펌", d: "에어 컨펌 도우미에서", ext: AIR_URL },
+  ord: { t: "🧮 발주 점검", d: "ERP 미납 + 선박리스트로 추가 발주", h: "balju.html", wf: true },
+};
+const WEEK = { 1: ["mon"], 2: ["rep"], 3: [], 4: ["rep", "po"], 5: ["air"] };
+const HELLO = {
+  1: ["오늘은 월요일 메일 보내는 날이에요.", "남효주의 리스트 엑셀을 아래 「이번 주 리스트」에 한 번 넣고 시작하세요."],
+  2: ["오늘은 회신 확인하는 날이에요.", "월요일 메일에 아직 답이 없는 업체를 봅니다."],
+  3: ["오늘은 정해진 일이 없어요.", "회신이 덜 왔거나 주문서가 나왔으면 챙겨 주세요."],
+  4: ["오늘은 회신 확인하고 주문서 메일 보내는 날이에요.", "주문서 PDF가 나왔으면 한 번에 여러 개 넣어도 됩니다."],
+  5: ["오늘은 에어 컨펌하는 날이에요.", "에어 컨펌 도우미는 새 창으로 열립니다. 끝나면 금요일 칸에 「했음」을 체크해 주세요."],
+  0: ["오늘은 쉬는 날이에요.", "다음 주 월요일 메일은 남효주의 리스트 메일이 오면 만듭니다."],
+};
+HELLO[6] = HELLO[0];
+
+const href = (k) => { const j = JOBS[k]; if (j.ext) return j.ext; if (j.gj) return j.gj;
+  const wf = j.wf && window.WeekFile && WeekFile.info(); return "../" + KQ(j.h + (wf ? (j.h.includes("?") ? "&" : "?") + "wf=1" : "")); };
+const tgt = (k) => (JOBS[k].ext ? ' target="_blank" rel="noopener"' : "");
+
+/* 일마다 이번 주에 한 만큼: [ok|half|no, 짧은 설명] (이 PC의 메일 작성기·회신 추적·발주 점검 기록) */
+function state(k) {
+  const H = gjHist().filter((r) => r.wk === WK);
+  const mails = (kind, what) => { const a = H.filter((r) => r.kind === kind), s = a.filter((r) => r.sent).length;
+    return !a.length ? ["no", `아직 만든 ${what} 없음`] : [s < a.length ? "half" : "ok", `${a.length}통 중 ${s}통 보냈음`]; };
+  if (k === "mon") return mails("ship", "메일");
+  if (k === "po") return mails("po", "주문서 메일");
+  if (k === "rep") { const R = (lsG.get("gj_replies_v1", {})[WK] || { rows: [] }).rows, wait = R.filter((r) => r.s === 0).length;
+    return !R.length ? ["no", "아직 불러온 업체 없음"] : wait ? ["half", `회신 기다리는 곳 ${wait}곳 (전체 ${R.length}곳)`] : ["ok", `${R.length}곳 모두 확인`]; }
+  if (k === "air") { const s = lsG.get(TICK_KEY, {}); return s.week === WK && s.done && s.done[AIR_TICK] ? ["ok", "에어 컨펌 했음"] : ["no", "끝나면 금요일 칸에 체크"]; }
+  if (k === "ord") { const L = lsG.get("work_log_v1", []).filter((r) => r.kind === "ordchk" && inWk(r.at)), wf = window.WeekFile && WeekFile.info(), used = (wf && wf.used) || {};
+    return L.length ? ["ok", `점검함 ${stampG(L[L.length - 1].at)}`] : used.ord ? ["half", `리스트만 넣음 ${stampG(used.ord)}`] : ["no", "이번 주 점검 기록 없음"]; }
+  return ["no", ""];
+}
+const MK = { ok: "했음", half: "덜 함", no: "아직" };
+const jobLink = (k, id) => { const [st, txt] = state(k);
+  return `<a class="job" id="${id}" href="${href(k)}"${tgt(k)}><b>${JOBS[k].t}</b><span class="mk ${st === "no" ? "" : st}">${MK[st]}</span><small>${escG(txt)}</small></a>`; };
+
+function render() {
+  /* ① 오늘 */
+  $g("dateLine").textContent = `${now.getFullYear()}년 ${koFull(now)}, ${weekText(now)}`;
+  const [h1, h2] = HELLO[d], T = WEEK[d] || [], done = T.length && T.every((k) => state(k)[0] === "ok");
+  $g("hello").textContent = done ? "오늘 일은 다 했어요." : h1;
+  $g("helloSub").textContent = done ? "수고하셨어요. 아래 「이번 주」에서 남은 일이 있는지만 한 번 보세요." : h2;
+  /* 수요일·주말처럼 정해진 일이 없는 날에는 챙길 만한 일을 조용한 버튼으로 */
+  const show = T.length ? T : d === 3 ? ["rep", "po"] : [];
+  $g("todayJobs").innerHTML = show.map((k) => { const [, txt] = state(k);
+    return `<a id="go_${k}" class="${T.length ? "" : "quiet"}" href="${href(k)}"${tgt(k)}><b>${JOBS[k].t}</b><small>${escG(txt)}</small></a>`; }).join("");
+  $g("todayJobs").style.display = show.length ? "" : "none";
+
+  /* ② 이번 주 다섯 칸 */
+  $g("wkRange").textContent = `${koMD(MON)} ~ ${koMD(addD(MON, 4))}`;
+  $g("rail").innerHTML = [1, 2, 3, 4, 5].map((i) => { const day = addD(MON, i - 1), ks = WEEK[i], all = ks.length && ks.every((k) => state(k)[0] === "ok");
+    const body = ks.length ? ks.map((k) => jobLink(k, `r${i}_${k}`)).join("") : `<span class="none">정해진 일 없음</span>`;
+    const tick = i === 5 ? `<label class="tick"><input type="checkbox" id="airTick" ${state("air")[0] === "ok" ? "checked" : ""}> 에어 컨펌 했음</label>` : "";
+    return `<div class="day ${i === d ? "now" : ""} ${all ? "done" : ""}" data-d="${i}"><span class="dn"><b>${KO_DAY[i]}</b>${day.getMonth() + 1}/${day.getDate()}</span><div>${body}</div>${tick}</div>`; }).join("");
+  const t = $g("airTick"); if (t) t.onchange = () => { let s = lsG.get(TICK_KEY, {}); if (s.week !== WK) s = { week: WK, done: {} }; s.done = s.done || {}; s.done[AIR_TICK] = t.checked; lsG.set(TICK_KEY, s); render(); };
+
+  /* ④ 필요할 때 */
+  $g("needBox").innerHTML = `<h3>필요할 때</h3>${jobLink("ord", "n_ord")}<p class="more" style="margin:10px 0 0">이어서 <a id="n_mat" href="../${KQ("match.html")}">🔎 업체 미납 대사</a></p>`;
+}
+
+/* ③ 이번 주 리스트(홈과 같은 보관함): 한 번 넣으면 월요일 메일·발주 점검에 자동으로 */
+function renderWeekFile(extra) {
+  const z = $g("wDrop"), m = window.WeekFile && WeekFile.info();
+  if (!window.WeekFile) { z.textContent = "이 브라우저에서는 리스트를 보관할 수 없습니다. 메일 작성기에 파일을 직접 넣어 주세요."; return; }
+  z.classList.toggle("has", !!m);
+  z.innerHTML = m ? `✅ <b>${escG(m.name)}</b> ${escG(WeekFile.stamp(m.at))} 넣음${extra ? `, ${escG(extra)}` : ""}<br>새 리스트가 오면 여기에 다시 놓으세요. <button type="button" class="sm" id="wClear">비우기</button>`
+    : `📎 남효주가 보낸 <b>선박 및 에어리스트 엑셀</b>을 여기에 끌어다 놓거나 눌러서 고르세요.`;
+  const c = $g("wClear"); if (c) c.onclick = async (e) => { e.stopPropagation(); if (!confirm("보관해 둔 이번 주 리스트를 비울까요?")) return; await WeekFile.clear(); renderWeekFile(); render(); };
+}
+async function takeWeekFile(f) {
+  if (!f || !window.WeekFile) return;
+  const r = await WeekFile.check(f);
+  if (!r.ok) { $g("wDrop").classList.remove("has"); $g("wDrop").innerHTML = `⚠ <b>${escG(f.name)}</b> 은(는) 「선박 및 에어리스트」가 아닌 것 같아요. ${escG(r.why || "")}<br>남효주의 「선박 및 에어리스트의 건」 메일에 붙은 엑셀을 넣어 주세요. 이 파일은 보관하지 않았습니다.`; return; }
+  let extra = ""; try { const L = gjParseList(XLSX.read(await f.arrayBuffer(), { type: "array", cellDates: true })); extra = `선박 ${L.S.length}줄, 에어 ${L.A.length}줄`; } catch (e) {}
+  try { await WeekFile.save(f, "kdash"); } catch (e) { gjToast("보관하지 못했습니다. 메일 작성기에 파일을 직접 넣어 주세요."); return; }
+  renderWeekFile(extra); render(); gjToast("이번 주 리스트를 넣어 두었습니다");
+}
+{ const z = $g("wDrop"), fi = $g("wFile");
+  z.onclick = (e) => { if (!e.target.closest("button")) fi.click(); };
+  z.onkeydown = (e) => { if ((e.key === "Enter" || e.key === " ") && e.target === z) { e.preventDefault(); fi.click(); } };
+  z.ondragover = (e) => { e.preventDefault(); z.classList.add("over"); }; z.ondragleave = () => z.classList.remove("over");
+  z.ondrop = (e) => { e.preventDefault(); z.classList.remove("over"); takeWeekFile(e.dataTransfer.files[0]); };
+  fi.onchange = (e) => { takeWeekFile(e.target.files[0]); e.target.value = ""; }; }
+
+renderWeekFile(); render();
+window.addEventListener("pageshow", (e) => { if (e.persisted) { renderWeekFile(); render(); } });   // 메일 작성기에서 뒤로 왔을 때 새 기록
+</script>
+</body></html>

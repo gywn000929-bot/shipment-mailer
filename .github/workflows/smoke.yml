@@ -40,3 +40,17 @@ jobs:
         env:
           LC_ALL: C.UTF-8
         run: node tests/my_dash_e2e.js
+      - name: 계장님 대시보드 확인 (요일별 오늘 · 이번 주 다섯 칸 · 에어 컨펌 체크 공유)
+        env:
+          LC_ALL: C.UTF-8
+        run: |
+          mkdir -p shots
+          node tests/kim_dash_e2e.js shots
+      - name: 계장님 대시보드 화면 사진 보관
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kdash-shots
+          path: shots
+          if-no-files-found: ignore
+          retention-days: 7
