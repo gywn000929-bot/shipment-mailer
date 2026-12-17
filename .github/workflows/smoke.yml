@@ -36,3 +36,7 @@ jobs:
         env:
           LC_ALL: C.UTF-8
         run: node tests/tool_links_e2e.js
+      - name: 내 대시보드 확인 (남효주 첫 화면 · 오늘 할 일 체크 공유 · 계장님 홈 그대로)
+        env:
+          LC_ALL: C.UTF-8
+        run: node tests/my_dash_e2e.js

@@ -173,7 +173,7 @@ window.addEventListener("pageshow", (e) => { if (e.persisted) { renderWeekFile()
 $g("todayLine").textContent = `오늘은 ${now.getFullYear()}년 ${koFull(now)} · ${weekText(now)}입니다.`;
 // 요일별 안내·이번 주 표는 계장님 루틴. 남효주 PC에서는 내 할 일 화면으로 안내
 if (WHO === "kim") $g("todayBox").innerHTML = `<b>${escG(TODAY[d][0])}</b><br>${escG(TODAY[d][1])} <a href="today.html">오늘 할 일 보기 →</a>`;
-else { $g("todayBox").innerHTML = `오늘 할 일과 담당 업체는 <a href="${TOOL("my.html")}">📅 이번 주 할 일</a>에서 봅니다.`; $g("wkCard").style.display = "none"; }
+else { $g("todayBox").innerHTML = `내 카드만 모은 첫 화면은 <a id="lnkDash" href="dash.html">📊 내 대시보드</a>, 오늘 할 일과 담당 업체는 <a href="${TOOL("my.html")}">📅 이번 주 할 일</a>에서 봅니다.`; $g("wkCard").style.display = "none"; }
 const mon = mondayG(now), W = ["월", "화", "수", "목", "금"], JOB = ["출하 요청 메일 · KET 긴급 자재", "에어 입고 · 회신 확인 · 에어 인보이스", "정해진 메일 없음", "회신 확인 · 주문서 메일", "금요일 에어 입고 · 에어 컨펌"];
 $g("wkLabel").textContent = `${koMD(mon)} ~ ${koMD(addD(mon, 4))}`;
 $g("wkTbl").innerHTML = `<tr>${W.map((w, i) => `<th class="${i + 1 === d ? "today" : ""}">${w} ${koMD(addD(mon, i)).replace(/\(.\)/, "")}</th>`).join("")}</tr><tr>${JOB.map((j, i) => `<td class="${i + 1 === d ? "today" : ""}">${escG(j)}</td>`).join("")}</tr>`;
