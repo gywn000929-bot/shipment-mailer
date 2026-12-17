@@ -99,8 +99,13 @@ async function waitMails(page) { await page.waitForFunction(() => typeof RESULT 
     // 이번 주 진행
     await h.goto(BASE + "gj/index.html?who=kim");
     const rows = await h.$$eval("#prog tr", (x) => x.map((r) => r.textContent));
-    must(rows.length >= 12, `이번 주 진행 표 ${rows.length - 1}줄`);
-    must(rows.some((r) => /연호/.test(r) && /했음/.test(r)) && rows.some((r) => /발주 점검/.test(r) && /리스트만 넣음/.test(r)), "연호 했음 · 발주 점검 리스트만 넣음 표시");
+    must(rows.length >= 9, `이번 주 진행 표 ${rows.length - 1}줄`);
+    must(rows.some((r) => /발주 점검/.test(r) && /리스트만 넣음/.test(r)), "발주 점검 리스트만 넣음 표시");
+    must(!rows.some((r) => /연호|KET 대기건|수요일 금요일 에어/.test(r)), "계장님 홈: 남효주만 하는 카드(수요일 에어 메일·KET 대기건·연호) 없음");
+    must(!(await h.$$eval(".tile", (x) => x.map((t) => t.id))).some((id) => ["c_wed", "c_ket", "c_yh"].includes(id)), "계장님 홈: 남효주만 하는 카드 타일 없음");
+    await h.goto(BASE + "gj/index.html?who=nam");
+    const rowsN = await h.$$eval("#prog tr", (x) => x.map((r) => r.textContent));
+    must(rowsN.some((r) => /연호/.test(r) && /했음/.test(r)), "남효주 홈: 연호 했음 표시");
     if (SHOT) await h.screenshot({ path: SHOT + "/home_after.png", fullPage: true });
     await c.close();
 
@@ -109,7 +114,11 @@ async function waitMails(page) { await page.waitForFunction(() => typeof RESULT 
     const c2 = await ctxAt(browser, WED), h2 = await c2.newPage();
     await h2.goto(BASE + "gj/index.html?who=kim");
     const t2 = await h2.$$eval("#cardsToday .tile", (x) => x.map((t) => t.id));
-    must(t2[0] === "c_wed" && t2.includes("c_ket") && !t2.includes("c_mon"), "수요일: 오늘 카드 = " + t2.join(","));
+    must(!t2.includes("c_wed") && !t2.includes("c_ket") && !t2.includes("c_mon"), "수요일 계장님 홈: 수요일 메일·KET 카드 없음 = " + t2.join(","));
+    must(!/쉬는 날/.test(await h2.textContent("#cardsH")), "수요일 계장님 홈: 쉬는 날 안내가 나오지 않음");
+    await h2.goto(BASE + "gj/index.html?who=nam");
+    const t3 = await h2.$$eval("#cardsToday .tile", (x) => x.map((t) => t.id));
+    must(t3[0] === "c_wed" && t3.includes("c_ket") && !t3.includes("c_mon"), "수요일 남효주 홈: 오늘 카드 = " + t3.join(","));
     await c2.close();
   } finally { await browser.close(); srv.kill(); }
   if (errs.length) throw new Error("페이지 오류: " + errs.join(" / "));

@@ -89,20 +89,22 @@ const CARDS = [
   { k: "diff", t: "🔀 리스트 비교 (월요일 오후)", d: "아침 리스트 ↔ 새 리스트, 바뀐 업체·품목만", need: "「전」은 이번 주 리스트, 「후」는 남효주의 「에어 업데이트 된 전체 에어 리스트」 엑셀", h: "diff.html", gj: true, wf: true, days: [1] },
   { k: "pal", t: "🧱 파렛트 수량 취합", d: "업체 × 요일 → 단위별 합계·양식 시트", need: "남효주의 「선박 파렛트 수량의 건」 수량 (직접 적거나 양식 엑셀)", h: "pallet.html", days: [1] },
   { k: "rep", t: "💬 회신 확인", d: "출하 요청·금요일 에어 메일에 회신이 없는 업체", need: "파일 없음 · 업체 회신을 보고 표시", h: "replies.html", gj: true, days: [2, 4] },
-  { k: "wed", t: "✈ 수요일 금요일 에어 메일", d: "REMAIN 표 → 금요일 에어 메일", need: "파일 없음 · 남효주의 REMAIN 메일 본문 표를 복사해 붙여넣기", h: "index.html?mode=wed", days: [3], dark: true },
-  { k: "ket", t: "📦 KET 대기건 · 파렛트", d: "대기 목록 → 파렛트별 수량·차이", need: "KET 대기 목록 · 전산 출고 내역 엑셀 (출하내역 메일 첨부도 가능)", h: "ket.html", days: [3, 5] },
+  { k: "wed", mine: true, t: "✈ 수요일 금요일 에어 메일", d: "REMAIN 표 → 금요일 에어 메일", need: "파일 없음 · 남효주의 REMAIN 메일 본문 표를 복사해 붙여넣기", h: "index.html?mode=wed", days: [3], dark: true },
+  { k: "ket", mine: true, t: "📦 KET 대기건 · 파렛트", d: "대기 목록 → 파렛트별 수량·차이", need: "KET 대기 목록 · 전산 출고 내역 엑셀 (출하내역 메일 첨부도 가능)", h: "ket.html", days: [3, 5] },
   { k: "po", t: "📄 주문서 메일", d: "주문서 PDF → 업체별 「업체-PO」 메일", need: "주문서 PDF (여러 개를 한 번에)", h: "index.html?mode=po", days: [4], dark: true },
   { k: "air", t: "✈ 에어 컨펌 도우미", d: "금요일 에어 컨펌", need: "에어 컨펌 도우미 화면에서 안내대로", ext: "https://gywn000929-bot.github.io/air-confirm/", days: [5] },
-  { k: "yh", t: "🔩 연호 발주 · 점검", d: "연호 미납조회 + 리스트 → 최종발주", need: "연호 미납조회 + 선박 및 에어리스트(필수)", h: "yeonho.html", wf: true, days: [] },
+  { k: "yh", mine: true, t: "🔩 연호 발주 · 점검", d: "연호 미납조회 + 리스트 → 최종발주", need: "연호 미납조회 + 선박 및 에어리스트(필수)", h: "yeonho.html", wf: true, days: [] },
   { k: "ord", t: "🧮 발주 점검 (KET·경신)", d: "ERP 미납 + 선박리스트 → 추가 발주", need: "① 선박 및 에어리스트 + ② ERP 미납 엑셀", h: "balju.html", wf: true, days: [] },
   { k: "mat", t: "🔎 업체 미납 대사", d: "대아 미납 ↔ 업체 수주서", need: "전산 발주 미납 엑셀 + 업체가 보낸 수주서", h: "match.html", days: [] },
 ];
+/* mine: 남효주만 하는 일(수요일 에어 메일 · KET 대기건 · 연호). 계장님 PC 홈에서는 보이지 않음 */
+const SHOWN = WHO === "kim" ? CARDS.filter((c) => !c.mine) : CARDS;
 const now = new Date(), d = now.getDay();
 const TODAY = { 1: ["출하 요청 메일 보내는 날", "위 「이번 주 리스트」에 남효주가 보낸 리스트 엑셀을 한 번 넣고 📅 월요일 메일을 누르세요. KET 긴급 자재 메일도 같이 나옵니다."],
   2: ["화요일 에어 입고일", "월요일 메일에 회신이 없는 업체를 확인하고, 에어 인보이스가 나오면 검토합니다."],
-  3: ["금요일 에어 메일 보내는 날", "남효주의 REMAIN 메일 표를 복사 → ✈ 수요일 메일에서 붙여넣기."],
+  3: ["정해진 메일 없는 날", "남은 회신이나 나온 주문서가 있으면 챙깁니다."],
   4: ["빠진 것 챙기는 날", "금요일 에어 메일 회신 확인, 나온 주문서 PDF로 주문서 메일."],
-  5: ["금요일 에어 입고 · 에어 컨펌", "에어 컨펌 도우미로 컨펌하고, KET 파렛트 번호를 최종 점검합니다."],
+  5: ["금요일 에어 입고 · 에어 컨펌", "에어 컨펌 도우미로 컨펌합니다."],
   0: ["쉬는 날", "다음 주 월요일 메일은 남효주의 리스트 메일이 오면 만듭니다."], 6: ["쉬는 날", "다음 주 월요일 메일은 남효주의 리스트 메일이 오면 만듭니다."] };
 
 /* 이번 주에 카드별로 한 일 (이 PC 기록). 반환 [상태, 내용]  상태: ok 했음 · part 덜 함 · no 아직 · na 기록 안 남음 */
@@ -131,11 +133,11 @@ const pill = (st) => `<span class="pill ${PILL[st][0]}">${PILL[st][1]}</span>`;
 const cardHref = (c) => { if (c.ext) return c.ext; const wf = c.wf && window.WeekFile && WeekFile.info(); const h = c.h + (wf ? (c.h.includes("?") ? "&" : "?") + "wf=1" : "");
   return c.gj ? h : TOOL(W_Q(h)); };
 function renderCards() {
-  const isT = (c) => c.days.includes(d), T = CARDS.filter(isT), R = CARDS.filter((c) => !isT(c)), wf = window.WeekFile && WeekFile.info();
+  const isT = (c) => c.days.includes(d), T = SHOWN.filter(isT), R = SHOWN.filter((c) => !isT(c)), wf = window.WeekFile && WeekFile.info();
   const tile = (c) => { const [st, txt] = cardState(c.k), reuse = c.wf && wf ? ` <b style="display:inline;font-size:12.5px">↺ 이번 주 리스트가 자동으로 들어갑니다</b>` : "";
     return `<a class="tile ${c.dark ? "dark" : ""} ${isT(c) ? "today" : ""}" id="c_${c.k}" href="${cardHref(c)}"${c.ext ? ' target="_blank" rel="noopener"' : ""}><b>${c.t}${isT(c) ? '<span class="tag">오늘</span>' : ""}</b><span>${escG(c.d)}</span>`
       + `<span class="need">📎 넣을 파일: ${escG(c.need)}${reuse}</span><span class="st">${pill(st)} <small>${escG(txt)}</small></span></a>`; };
-  $g("cardsH").innerHTML = T.length ? `오늘 할 카드 <small>${KO_DAY[d]}요일 · 누르면 그 화면이 맞춰진 채 열립니다</small>` : `바로 만들기 <small>오늘은 쉬는 날이라 순서대로 보여 줍니다</small>`;
+  $g("cardsH").innerHTML = T.length ? `오늘 할 카드 <small>${KO_DAY[d]}요일 · 누르면 그 화면이 맞춰진 채 열립니다</small>` : (d === 0 || d === 6 ? `바로 만들기 <small>오늘은 쉬는 날이라 순서대로 보여 줍니다</small>` : `바로 만들기 <small>오늘 정해진 카드는 없어 순서대로 보여 줍니다</small>`);
   $g("cardsToday").innerHTML = (T.length ? T : R).map(tile).join("");
   $g("cardsRest").innerHTML = T.length ? R.map(tile).join("") : ""; $g("cardsRestH").style.display = T.length ? "" : "none";
   $g("prog").innerHTML = `<tr><th>카드</th><th>이번 주</th><th>내용</th></tr>` + [...T, ...R].map((c) => { const [st, txt] = cardState(c.k);
@@ -149,7 +151,7 @@ function renderWeekFile(extra) {
   const z = $g("wDrop"), m = window.WeekFile && WeekFile.info();
   if (!window.WeekFile) { z.innerHTML = "이 브라우저에서는 리스트를 보관할 수 없습니다. 카드마다 파일을 직접 넣어 주세요."; return; }
   z.classList.toggle("has", !!m);
-  z.innerHTML = m ? `✅ <b>${escG(m.name)}</b> · ${escG(WeekFile.stamp(m.at))} 넣음${extra ? ` · ${escG(extra)}` : ""}<br><small>📅 월요일 메일 · 🧮 발주 점검 · 🔩 연호 · 🔀 리스트 비교 · 🔍 업체별 품목에서 이 파일을 다시 씁니다. 새 리스트가 오면 여기에 다시 놓으세요.</small> <button type="button" class="sm" id="wClear">비우기</button>`
+  z.innerHTML = m ? `✅ <b>${escG(m.name)}</b> · ${escG(WeekFile.stamp(m.at))} 넣음${extra ? ` · ${escG(extra)}` : ""}<br><small>📅 월요일 메일 · 🧮 발주 점검 · ${WHO === "kim" ? "" : "🔩 연호 · "}🔀 리스트 비교 · 🔍 업체별 품목에서 이 파일을 다시 씁니다. 새 리스트가 오면 여기에 다시 놓으세요.</small> <button type="button" class="sm" id="wClear">비우기</button>`
     : `📎 <b>선박 및 에어리스트 엑셀</b>을 여기에 끌어다 놓거나 클릭하세요.<br><small>남효주의 「○월 ○째주 선박 및 에어리스트의 건」 메일 첨부 파일. 한 번 넣으면 이번 주 동안 다른 카드에서 다시 넣지 않아도 됩니다.</small>`;
   const c = $g("wClear"); if (c) c.onclick = async (e) => { e.stopPropagation(); if (!confirm("보관해 둔 이번 주 리스트를 비울까요?")) return; await WeekFile.clear(); renderWeekFile(); renderCards(); };
 }
@@ -172,7 +174,7 @@ $g("todayLine").textContent = `오늘은 ${now.getFullYear()}년 ${koFull(now)} 
 // 요일별 안내·이번 주 표는 계장님 루틴. 남효주 PC에서는 내 할 일 화면으로 안내
 if (WHO === "kim") $g("todayBox").innerHTML = `<b>${escG(TODAY[d][0])}</b><br>${escG(TODAY[d][1])} <a href="today.html">오늘 할 일 보기 →</a>`;
 else { $g("todayBox").innerHTML = `오늘 할 일과 담당 업체는 <a href="${TOOL("my.html")}">📅 이번 주 할 일</a>에서 봅니다.`; $g("wkCard").style.display = "none"; }
-const mon = mondayG(now), W = ["월", "화", "수", "목", "금"], JOB = ["출하 요청 메일 · KET 긴급 자재", "에어 입고 · 회신 확인 · 에어 인보이스", "금요일 에어 메일(REMAIN)", "회신 확인 · 주문서 메일", "금요일 에어 입고 · 에어 컨펌"];
+const mon = mondayG(now), W = ["월", "화", "수", "목", "금"], JOB = ["출하 요청 메일 · KET 긴급 자재", "에어 입고 · 회신 확인 · 에어 인보이스", "정해진 메일 없음", "회신 확인 · 주문서 메일", "금요일 에어 입고 · 에어 컨펌"];
 $g("wkLabel").textContent = `${koMD(mon)} ~ ${koMD(addD(mon, 4))}`;
 $g("wkTbl").innerHTML = `<tr>${W.map((w, i) => `<th class="${i + 1 === d ? "today" : ""}">${w} ${koMD(addD(mon, i)).replace(/\(.\)/, "")}</th>`).join("")}</tr><tr>${JOB.map((j, i) => `<td class="${i + 1 === d ? "today" : ""}">${escG(j)}</td>`).join("")}</tr>`;
 </script>
