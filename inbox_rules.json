@@ -11,7 +11,7 @@
     {"key": "th_request","label": "태국 REQUEST",   "subject": ["REQUEST AIR", "REQUEST SEA", "Purchase Request", "FORECAST", "VSE LIST", "Short information"]},
     {"key": "forwarder", "label": "포워더 서류",    "subject": ["HAWB", "HBL", "MBL", "선적서류", "BOOKING", "항공 스케줄", "선박 스케줄", "[무브맥스]"], "sender": ["movemax.co.kr", "hs-global.co.kr"]},
     {"key": "rohs",      "label": "RoHS·성적서",    "subject": ["RoHS", "PFAS", "Phthalate", "성적서", "Test Report", "MSDS", "REACH", "화학물질"]},
-    {"key": "vendor_reply","label": "업체 회신",    "subject": ["출하 요청", "출하요청", "긴급 자재", "발주", "미입고", "출하 LIST", "출하LIST"], "subject_re": ["[가-힣A-Za-z]+-\\d{5}"], "external": true},
+    {"key": "vendor_reply","label": "업체 회신",    "subject": ["출하 요청", "출하요청", "긴급 자재", "발주", "미입고", "출하 LIST", "출하LIST"], "subject_re": ["[가-힣A-Za-z]+-\\d{5}"], "external": true, "page": "inbound.html", "slot": "in"},
     {"key": "internal",  "label": "사내",           "internal": true},
     {"key": "etc",       "label": "기타"}
   ],

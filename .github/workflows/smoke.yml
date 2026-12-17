@@ -32,3 +32,7 @@ jobs:
         env:
           LC_ALL: C.UTF-8
         run: node tests/gj_home_e2e.js
+      - name: 도구끼리 자료 이어주기 확인 (입고 파일 · 본문 붙여넣기 · 메일 첨부 · 요청·입고 대조)
+        env:
+          LC_ALL: C.UTF-8
+        run: node tests/tool_links_e2e.js

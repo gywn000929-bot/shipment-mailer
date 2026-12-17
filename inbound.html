@@ -5,9 +5,12 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="js/core.js?v=16" defer></script>
 <script src="js/config.js?v=8" defer></script>
-<script src="js/inbound.js?v=14" defer></script>
+<script src="js/inbound.js?v=15" defer></script>
 <script src="js/jst_codes.js?v=2" defer></script>
 <script src="js/inbound_jst.js?v=6" defer></script>
+<script src="js/inbound_paste.js?v=1" defer></script>
+<script src="js/weekfile.js?v=2" defer></script>
+<script src="js/inbox-pick.js?v=2" defer></script>
 <style>
 :root{--bg:#f4f6fa;--card:#fff;--line:#e3e7ee;--txt:#1f2937;--mut:#6b7280;--pri:#2563eb;--pri2:#1d4ed8;--ok:#16a34a;--warn:#d97706;--err:#dc2626;--chip:#eef2ff}
 *{box-sizing:border-box}body{margin:0;font-family:'Aptos','Pretendard Variable',Pretendard,-apple-system,BlinkMacSystemFont,system-ui,'Segoe UI',Roboto,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;text-rendering:optimizeLegibility;letter-spacing:-0.01em;background:var(--bg);color:var(--txt);font-size:14px}
@@ -68,15 +71,23 @@ a.btn{display:inline-block;border-radius:10px;padding:6px 10px;font-size:13px;ba
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><link rel="stylesheet" href="css/font.css?v=1"></head><body>
 <header><h1>📦 입고 파일 만들기</h1><span class="hint">업체가 입고수량을 적어 보낸 엑셀 → 전산에 올리는 엑셀</span><span class="sp"></span>
 <span class="hint" id="inCfg">설정 불러오는 중…</span>
-<a class="btn" href="guide.html#inbound" target="_blank" rel="noopener">📖 사용 안내</a><a class="btn" data-nav href="list.html">📋 주간 리스트 만들기</a><a class="btn" data-nav href="index.html">📮 메일 작성기</a></header>
+<a class="btn" href="guide.html#inbound" target="_blank" rel="noopener">📖 사용 안내</a><a class="btn" data-nav href="gj/track.html">🧾 요청·입고 대조</a><a class="btn" data-nav href="list.html">📋 주간 리스트 만들기</a><a class="btn" data-nav href="index.html">📮 메일 작성기</a></header>
 <main>
 <div class="full"><div class="steps"><span>1. 업체가 보낸 엑셀(또는 주간 리스트) 끌어다 놓기</span><span>2. 업체·입고수량 확인</span><span>3. 받기 → 전산에 올리기</span></div></div>
 <section class="card full"><h2><span class="step">1</span> 파일 넣기 <span class="status" id="inCount"></span></h2>
  <div class="drop" id="dropIn"><b>업체가 입고수량을 적어 보낸 엑셀</b>을 여기에 끌어다 놓거나 클릭 (여러 업체 한꺼번에 가능)<small id="inName">아직 없음</small></div>
  <input type="file" id="inFiles" accept=".xlsx,.xls" multiple hidden>
- <div class="hint">업체가 엑셀 없이 메일 본문으로만 답했으면, <b>주간 리스트 엑셀</b>을 넣으세요. 업체별로 나눠서 보여 주니 입고수량만 적으면 됩니다.</div>
+ <div id="ibBar" style="margin-top:6px" data-types="vendor_reply" data-ext="xlsx,xls" data-wait="config" data-slots='{"in":"inFiles"}'></div>
+ <div class="hint">업체가 엑셀 없이 메일 본문으로만 답했으면, 아래 <b>「메일 본문 표 붙여넣기」</b>에 그 표를 붙여넣거나, <b>주간 리스트 엑셀</b>을 넣으세요(위 칸의 「↺ 이번 주 리스트 넣기」). 주간 리스트는 업체별로 나눠서 보여 주니 입고수량만 적으면 됩니다.</div>
+ <details id="bpBox" class="alt"><summary><b>메일 본문 표 붙여넣기</b> <span class="hint">— 엑셀 대신 메일 본문 표로 회신하는 업체(필룩스 · 대아산업 · 번영하이테크 · 성우실업 · 위성단자 · 태양단자)</span></summary>
+  <div class="row"><label>업체</label><select id="bpVendor"></select></div>
+  <textarea id="bpPaste" rows="5" style="width:100%;margin-top:6px;border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit" placeholder="업체 회신 메일의 표를 머리줄(Fac · ITEM CD · MAKER …)부터 마지막 줄까지 드래그해 복사(Ctrl+C) → 여기에 붙여넣기(Ctrl+V)&#10;선박 표와 에어 표가 같이 있으면 한꺼번에 복사해도 됩니다"></textarea>
+  <div class="row"><label>입고수량 칸</label><select id="bpCol"><option value="">자동으로 찾기</option></select>
+   <button class="pri" id="btnBpAdd">입고 목록에 넣기</button><button id="btnBpClear">지우기</button></div>
+  <div class="hint" id="bpMsg"></div>
+ </details>
  <details id="jstBox" class="alt"><summary><b>JST 입고</b> <span class="hint">— JST 메일의 출하 표를 붙여넣으면 입고 목록에 넣어 줍니다</span></summary>
-  <div class="row jstStep"><b>1. 주간 리스트</b> <span class="hint">(선택)</span><button class="sm" id="btnJstWeekly">엑셀 넣기</button><span class="hint" id="jstWeeklyName">넣으면 공장을 자동으로 정하고, JST가 보낼 수량을 미리 계산해 비교합니다</span>
+  <div class="row jstStep" id="jstWeeklyRow"><b>1. 주간 리스트</b> <span class="hint">(선택)</span><button class="sm" id="btnJstWeekly">엑셀 넣기</button><span class="hint" id="jstWeeklyName">넣으면 공장을 자동으로 정하고, JST가 보낼 수량을 미리 계산해 비교합니다</span>
    <input type="file" id="jstWeekly" accept=".xlsx,.xls" hidden></div>
   <div class="row jstStep"><b>2. JST 메일 표 붙여넣기</b></div>
   <textarea id="jstPaste" rows="5" style="width:100%;margin-top:6px;border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit" placeholder="메일의 표를 CODE 칸부터 수량 칸까지 드래그해 복사(Ctrl+C) → 여기에 붙여넣기(Ctrl+V)&#10;예) 66910000	PWAP-10V-WGL1	DE-TECH	28,000"></textarea>
@@ -111,6 +122,10 @@ a.btn{display:inline-block;border-radius:10px;padding:6px 10px;font-size:13px;ba
   <li>"받기"를 누르면 <b>"1118 태양기전.xlsx"</b> 같은 이름으로 받아집니다. 앞 4자리는 위의 입고 날짜입니다.</li>
   <li>입고수량이 적힌 업체는 계장님 화면의 <b>💬 회신 추적</b>에 자동으로 적힙니다(입고 날짜가 속한 주). 요청을 다 채웠으면 "회신 받음", 모자란 줄이 있으면 "일부 불가"와 그 품목. 회신 추적에서 직접 고른 상태는 바꾸지 않습니다. 같은 PC·같은 브라우저에서만 이어집니다.</li>
   <li><b>JST</b>는 메일 본문의 출하 리스트를 <b>JST 입고</b> 칸을 열고 붙여넣으면 됩니다. JST 8자리 CODE를 코드표(jst_코드)로 M코드·품명으로 바꾸고, 업체 JST(업체코드 2490)로 넣습니다. 새 품목이 생기면 "코드표 바꾸기"로 최신 jst_코드 엑셀을 넣어 주세요(이 PC가 기억). <a href="note_jst_balju.html#jst" target="_blank" rel="noopener">📘 사진으로 보는 안내</a></li>
+  <li><b>메일 본문 표로 회신하는 업체</b>(필룩스 · 대아산업 · 번영하이테크 · 성우실업 · 위성단자 · 태양단자)는 <b>메일 본문 표 붙여넣기</b>를 열고, 회신 메일의 표를 머리줄부터 복사해 붙여넣습니다. 업체가 더한 출하·입고 수량 칸을 찾아 입고수량으로 넣습니다. 못 찾으면 비워 두니 「입고수량 칸」에서 고르거나 표에 직접 적으세요.</li>
+  <li><b>🌅 오늘 메일 정리</b>를 한 날에는 <b>「📧 메일에서 받은 파일 넣기」</b>로 업체 회신 메일의 엑셀을 저장 폴더에서 찾지 않고 바로 넣을 수 있습니다(이 PC의 메일 작성기 프로그램이 켜져 있어야 합니다).</li>
+  <li>이번 주에 메일 작성기나 홈에 넣었던 리스트는 이 PC에 보관됩니다. 파일 칸의 <b>「↺ 이번 주 리스트 넣기」</b>를 누르면 다시 찾지 않아도 됩니다.</li>
+  <li>여기서 적은 입고수량은 <b>🧾 요청·입고 대조</b> 화면에 품목별로 모입니다(요청 · 회신 · 입고 차이, 엑셀로 받기).</li>
   <li>업체코드가 없는 업체는 칸에 직접 적으면 이 PC가 기억합니다. 계속 쓰려면 메일 작성기의 "⚙ 업체·설정 고치기"에서 "전산 업체코드" 칸에 넣어 주세요.</li>
  </ol>
  <div class="hint">넣은 파일은 내 PC 밖으로 나가지 않습니다(모두 이 브라우저 안에서 처리). 전산에 올리는 것은 직접 하셔야 합니다.</div>
