@@ -535,7 +535,7 @@ function bindBuild() {
   $("btnBuildClear").onclick = () => { BUILD.inputs = []; BUILD.out = null; $("bdFiles").value = ""; $("bdName").textContent = "아직 없음"; $("dropBuild").classList.remove("has"); renderBuild(); };
   $("btnBuild").onclick = () => { try { buildLists(); } catch (e) { console.error(e); toast(String(e.message || e)); BUILD.out = null; } renderBuild();
     if (BUILD.out && typeof recordShipLog === "function") { try { recordShipLog(BUILD.out); } catch (e) { console.error(e); } }   // 차월 선박 요청 현황(monthly.html)용 기록. 실패해도 리스트 만들기에는 영향 없음
-    keepWeekList(); };
+    keepWeekList().then(shareState); };
   $("btnBuildDl").onclick = async () => { download(new Blob([await listBytes()]), listFileName()); if (typeof workLog === "function") workLog("list", listFileName(), `주간 리스트: ${listFileName().replace(/\.xlsx$/, "")}`); };
   $("btnBuildUse").onclick = async () => {   // 만든 리스트를 메일 작성기 화면으로 넘긴다 (이 PC의 브라우저 안에서만 전달)
     try {
@@ -544,5 +544,33 @@ function bindBuild() {
       location.href = "index.html" + location.search;
     } catch (e) { console.error(e); toast("바로 넘기지 못했습니다. '리스트 엑셀 받기'로 받은 뒤 메일 작성기에 넣어 주세요."); }
   };
+  bindShare();
   renderBuild();
+}
+// 이번 주 리스트를 계장님 PC에도: 이 PC에 보관한 리스트를 저장소 weeklist/ 에 올린다(js/weekfile.js). 계장님 화면(who=kim)에는 안 보인다
+async function shareState() {
+  const el = $("shareState"); if (!el || !window.WeekFile) return;
+  const m = WeekFile.info(), sh = await WeekFile.sharedInfo();
+  const mine = m ? `이 PC: <b>${esc(m.name)}</b> (${WeekFile.stamp(m.at)})` : "이 PC: 이번 주 리스트 없음 — 먼저 리스트를 만들어 주세요";
+  const up = sh && sh.wk === WeekFile.thisWk() ? `올라간 것: <b>${esc(sh.name)}</b> (${WeekFile.stamp(sh.at)})${m && sh.at === m.at ? " ✔ 같음" : m && m.at > sh.at ? " — 이 PC에 더 새 리스트가 있어요" : ""}`
+    : WeekFile.sharedAt() && m && WeekFile.sharedAt() === m.at ? "올라간 것: 방금 올림 (1~2분 뒤 반영)" : "올라간 것: 이번 주 리스트 없음";
+  el.innerHTML = `${mine}<br>${up}${WeekFile.token() ? "" : "<br><span class=\"warn\">GitHub 열쇠가 아직 없습니다. '열쇠 넣기'를 먼저 눌러 주세요.</span>"}`;
+}
+function askKey() {
+  const v = prompt("GitHub 열쇠(토큰)를 붙여 넣어 주세요. 이 PC 브라우저에만 저장됩니다.\n만드는 곳: github.com → Settings → Developer settings → Fine-grained tokens\n(저장소 shipment_mailer- 만, Contents: Read and write)", "");
+  if (v == null) return false; WeekFile.token(v.trim()); shareState(); return !!v.trim();
+}
+function bindShare() {
+  const box = $("shareBox"); if (!box || !window.WeekFile) return;
+  if (new URLSearchParams(location.search).get("who") === "kim") { box.style.display = "none"; return; }
+  $("btnShareKey").onclick = askKey;
+  $("btnShare").onclick = async () => {
+    if (!WeekFile.token() && !askKey()) return;
+    const b = $("btnShare"); b.disabled = true; b.textContent = "올리는 중…";
+    try { const m = await WeekFile.push(); toast(`「${m.name}」을 올렸습니다. 1~2분 뒤 계장님 PC에서 보입니다.`); }
+    catch (e) { console.error(e); toast(String(e.message || e)); }
+    finally { b.disabled = false; b.textContent = "☁ 계장님 PC에도 올리기"; shareState(); }
+  };
+  window.addEventListener("weekfile", shareState);
+  shareState();
 }

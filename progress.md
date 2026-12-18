@@ -9,6 +9,13 @@
 
 ---
 
+## 2026-12-18 · 이번 주 리스트를 계장님 PC에도 (PR #__PR__)
+- 이유: 사용자 요청 "한 번 올려두면 그 주 동안 업로드되어 있으면" → 계장님 PC에서도 보이게. 공개 저장소에 그대로 올리기로 사용자가 결정(비밀번호 잠금 안 함).
+- js/weekfile.js: 받기(화면 열 때 weeklist/current.json 확인 → 이번 주·더 새 것이면 받아 보관), 올리기(GitHub API로 current.xlsx·json을 main에, 토큰은 그 PC에만). weekfile.js v=3.
+- list.html·js/build.js: 「☁ 계장님 PC에도 올리기」 칸(계장님 화면엔 숨김), build.js v=29. 홈 3곳(gj/index·dash·kdash)은 받으면 바로 다시 그림.
+- 화면 점검: weeklist/** 올림은 점검을 돌리지 않음, tests/weekshare_e2e.js 추가.
+- 확인: weekshare_e2e 통과, smoke 통과. kim_dash_e2e·tool_links_e2e는 이 작업 전 main에서도 같은 곳에서 실패(별건).
+
 ## 2026-12-18 · 주간 리스트: STOCK 통합 파일 한 번에 + A(…) 팔레트 빼기 (PR #159)
 - 이유: STOCK 통합 파일에 F1·F2·F5가 다 들어 있는데 한 공장만 들어가 "자리"를 하나씩 골라야 했음. 같은 시트에서 나온 F1/F2/F5 자리가 서로를 지우던 문제.
 - js/build.js: 한 시트에서 나온 여러 자리를 모두 남김. 전산 출고 원본 시트를 읽어 고객주문번호 앞 F1·F2·F5로 나눠 품목별로 더함. PALLET No가 A(…)인 줄은 STOCK에서 뺌. list.html build.js v=28.
