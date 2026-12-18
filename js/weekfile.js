@@ -2,7 +2,11 @@
    - 「선박 및 에어리스트」 엑셀을 어느 화면에든 한 번 넣으면 이 PC 브라우저(IndexedDB)에 그 주 동안 보관한다.
    - 다른 화면의 리스트 칸에 「↺ 이번 주 리스트 다시 넣기」 버튼이 생긴다. 누르면 사람이 파일을 넣은 것과 똑같이
      그 칸에 파일을 넣고 change 이벤트를 보낸다 → 원래 화면의 동작·결과는 바뀌지 않는다.
-   - 파일은 PC 밖으로 나가지 않는다(서버·외부 주소에 보내지 않음). 주가 바뀌면 지난 주 파일은 쓰지 않는다.
+   - 주가 바뀌면 지난 주 파일은 쓰지 않는다.
+   - 같이 쓰기(2026-12-18, 사용자 결정): 남효주 PC에서 「계장님 PC에도 올리기」를 누르면 그 리스트를 이 저장소(공개)의
+     weeklist/current.xlsx · current.json 에 올린다(GitHub 토큰은 그 PC 브라우저에만 저장). 다른 PC는 화면을 열 때
+     같은 사이트의 weeklist/current.json 을 보고, 이번 주 것이고 이 PC 것보다 새 것이면 받아서 보관한다.
+     이 두 파일 말고는 PC 밖으로 보내지 않는다.
    - 리스트 같지 않은 파일이면 저장하지 않고, 칸 안에 쉬운 말로 알려 준다(원래 화면 동작은 막지 않음).
    저장 이름(바꾸지 않는다): IndexedDB "gj_weekfile" / 저장소 "f" / 키 "list",  localStorage "gj_weekfile_v1"(이름·시각·쓴 곳) */
 "use strict";
@@ -44,8 +48,8 @@
     return ship || air ? { ok: true, ship, air } : { ok: false, why: "선박 표(ITEM CD·MAKER·ETD 칸)도 에어 표(Purchase request·Remain 칸)도 없습니다." };
   }
 
-  async function save(file, from) {
-    const buf = await file.arrayBuffer(), at = new Date().toISOString(), wk = thisWk();
+  async function save(file, from, when) {
+    const buf = await file.arrayBuffer(), at = when || new Date().toISOString(), wk = thisWk();
     await idbDo("readwrite", (s) => s.put({ name: file.name, type: file.type, wk, at, buf }, KEY));
     const old = metaGet(), used = old && old.wk === wk ? old.used || {} : {};
     used[from] = at; metaSet({ wk, name: file.name, at, used });
@@ -129,7 +133,46 @@
     }
   }
   function spotOf(el, key) { return SPOTS.find((s) => { const t = document.querySelector(s[key]); return t && (t === el || (key === "zone" && t.contains(el))); }); }
+  /* ---- 같이 쓰기: 올린 리스트 받기(누구나) · 올리기(토큰 있는 PC) ---- */
+  const SITE = (() => { try { return new URL("../", document.currentScript.src).href; } catch (e) { return new URL("./", location.href).href; } })();
+  const REPO = "gywn000929-bot/shipment_mailer-", DIR = "weeklist", TOK = "gj_gh_token", SH = "gj_weekfile_shared";
+  async function sharedInfo() {   // 올라가 있는 리스트 정보 (없으면 null)
+    try { const r = await fetch(`${SITE}${DIR}/current.json?t=${Date.now()}`, { cache: "no-store" }); return r.ok ? await r.json() : null; } catch (e) { return null; }
+  }
+  async function pull() {   // 이번 주에 올린 리스트가 이 PC 것보다 새 것이면 받아서 보관
+    const m = await sharedInfo(); if (!m || m.wk !== thisWk() || !m.at) return false;
+    const mine = info(); if (mine && mine.at >= m.at) return false;
+    try {
+      const r = await fetch(`${SITE}${DIR}/current.xlsx?t=${encodeURIComponent(m.at)}`, { cache: "no-store" }); if (!r.ok) return false;
+      const blob = await r.blob(), now = info(); if (now && now.at >= m.at) return false;   // 받는 사이에 이 PC에서 새 리스트를 넣었으면 그대로 둔다
+      await save(new File([blob], m.name, { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), "shared", m.at);
+      try { localStorage.setItem(SH, m.at); } catch (e) {}
+      SPOTS.forEach(showReuse); window.dispatchEvent(new CustomEvent("weekfile", { detail: m })); return true;
+    } catch (e) { return false; }
+  }
+  const token = (v) => { try { if (v === undefined) return localStorage.getItem(TOK) || ""; if (v) localStorage.setItem(TOK, v); else localStorage.removeItem(TOK); } catch (e) {} return v || ""; };
+  async function gh(path, opt = {}) {
+    const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${path}`, { ...opt, headers: { Authorization: `Bearer ${token()}`, Accept: "application/vnd.github+json", ...(opt.headers || {}) } });
+    if (r.status === 401 || r.status === 403) throw new Error("GitHub 열쇠(토큰)가 맞지 않거나 권한이 없습니다. 열쇠를 다시 넣어 주세요.");
+    return r;
+  }
+  async function putFile(path, b64, msg) {
+    const g = await gh(`${path}?ref=main`), sha = g.ok ? (await g.json()).sha : undefined;
+    const r = await gh(path, { method: "PUT", body: JSON.stringify({ message: msg, content: b64, branch: "main", ...(sha ? { sha } : {}) }) });
+    if (!r.ok) throw new Error(`올리지 못했습니다 (${r.status}).`);
+  }
+  async function push() {   // 이 PC에 보관한 이번 주 리스트를 올린다
+    if (!token()) throw new Error("GitHub 열쇠(토큰)가 없습니다.");
+    const f = await load(), m = info(); if (!f || !m) throw new Error("이 PC에 보관한 이번 주 리스트가 없습니다. 먼저 리스트를 만들거나 넣어 주세요.");
+    const bytes = new Uint8Array(await f.arrayBuffer()); let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    const meta = { wk: m.wk, name: f.name, at: m.at };
+    await putFile(`${DIR}/current.xlsx`, btoa(bin), `이번 주 리스트 올림: ${f.name}`);
+    await putFile(`${DIR}/current.json`, btoa(unescape(encodeURIComponent(JSON.stringify(meta, null, 1)))), `이번 주 리스트 정보: ${f.name}`);
+    try { localStorage.setItem(SH, m.at); } catch (e) {}
+    return meta;
+  }
   function wire() {
+    pull();
     if (!SPOTS.length) return;
     document.addEventListener("change", (e) => { const s = spotOf(e.target, "input"); if (s && e.target.files && e.target.files[0]) took(s, e.target.files[0]); }, true);
     document.addEventListener("drop", (e) => { const s = e.target && e.target.closest ? spotOf(e.target, "zone") : null; if (s && e.dataTransfer && e.dataTransfer.files[0]) took(s, e.dataTransfer.files[0]); }, true);
@@ -145,5 +188,5 @@
   }
   if (document.readyState === "loading") window.addEventListener("DOMContentLoaded", () => setTimeout(wire, 0)); else setTimeout(wire, 0);
 
-  window.WeekFile = { info, load, save, check, clear, markUsed, thisWk, stamp };
+  window.WeekFile = { info, load, save, check, clear, markUsed, thisWk, stamp, pull, push, sharedInfo, token, sharedAt: () => { try { return localStorage.getItem(SH) || ""; } catch (e) { return ""; } } };
 })();

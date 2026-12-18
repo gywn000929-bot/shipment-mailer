@@ -5,6 +5,7 @@ on:
   pull_request:
   push:
     branches: [main]
+    paths-ignore: ["weeklist/**"]   # 이번 주 리스트 올리기(남효주 PC)는 점검하지 않음
   workflow_dispatch:
 permissions:
   contents: read
@@ -54,3 +55,7 @@ jobs:
           path: shots
           if-no-files-found: ignore
           retention-days: 7
+      - name: 이번 주 리스트 같이 쓰기 확인 (올리기 · 계장님 PC에서 받기)
+        env:
+          LC_ALL: C.UTF-8
+        run: node tests/weekshare_e2e.js

@@ -63,6 +63,8 @@ LC_ALL=C.UTF-8 node .claude/skills/shipment-mailer-work/scripts/build_list.js <�
 - **브라우저 버전과 Python 버전(`make_drafts.py`, `make_po_mails.py`, `web_app.py`)의 로직을 맞춘다.**
   한쪽만 고쳤다면 다른 쪽도 고치거나, 못 맞춘 이유를 PR에 적는다.
 - **파일은 PC 밖으로 보내지 않는다.** 모든 계산은 브라우저 안에서 한다. 새 외부 서버 호출을 넣지 않는다.
+  예외 하나(2026-12-18 사용자 결정): 주간 리스트 화면의 「계장님 PC에도 올리기」는 이번 주 리스트를 이 공개 저장소의
+  `weeklist/current.xlsx`·`current.json`에 올린다(`js/weekfile.js`). 다른 자료는 이렇게 올리지 않는다.
 
 ### 3. 고치기
 
