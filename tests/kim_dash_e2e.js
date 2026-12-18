@@ -25,6 +25,7 @@ const SEED = () => { const a = "2026-12-14T02:00:00.000Z";
 
 async function ctxAt(browser, when, seed, vp) {
   const ctx = await browser.newContext({ viewport: vp || { width: 1280, height: 900 }, locale: "ko-KR", timezoneId: "Asia/Seoul" });
+  await ctx.route("**/weeklist/**", (r) => r.fulfill({ status: 404, body: "" }));   // 저장소에 실제로 올린 이번 주 리스트는 이 점검에 쓰지 않음
   await ctx.clock.install({ time: when });
   await ctx.route(/pretendard|fonts\./, (r) => r.fulfill({ body: "", contentType: "text/css" }));
   if (process.env.XLSX_LOCAL) await ctx.route("**/xlsx.bundle.js", (r) => r.fulfill({ path: process.env.XLSX_LOCAL, contentType: "text/javascript" }));
