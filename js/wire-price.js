@@ -136,11 +136,12 @@
       if (cCu < 0 || cBase < 0) continue;
       var cName = h.findIndex(function (x) { return /^품명/.test(x); }), cSpec = h.findIndex(function (x) { return /^규격/.test(x); });
       var cSn = h.indexOf('주석량'), cSnFx = h.indexOf('주석영향'), cUnit = h.findIndex(function (x) { return /^단위/.test(x); }), cNote = h.indexOf('비고');
+      var cNow = h.indexOf('당월단가'), cuNow = null;
       var cuBase = 7000, snPrice = 0, start = r + 1;
       for (var k = r + 1; k < Math.min(rows.length, r + 4); k++) { // 단위·구분 줄에 기준동가, 주석가
         var row = rows[k] || [];
         if (typeof row[cCu] === 'number') break; // 품목 줄 시작
-        if (typeof row[cBase] === 'number') { cuBase = row[cBase]; if (cSnFx >= 0 && typeof row[cSnFx] === 'number') snPrice = row[cSnFx]; }
+        if (typeof row[cBase] === 'number') { cuBase = row[cBase]; if (cSnFx >= 0 && typeof row[cSnFx] === 'number') snPrice = row[cSnFx]; if (cNow >= 0 && typeof row[cNow] === 'number') cuNow = row[cNow]; }
         start = k + 1;
       }
       var items = [];
@@ -149,6 +150,7 @@
         if (typeof cu !== 'number' || typeof base !== 'number') continue;
         items.push({ vendor: vendor, name: String(x[cName] || '').trim(), spec: String(x[cSpec] || '').trim(), unit: String((cUnit >= 0 && x[cUnit]) || 'M').trim(), type: 'f', cu: cu, sn: cSn >= 0 ? (+x[cSn] || 0) : 0, base: base, cuBase: cuBase, snPrice: snPrice, dec: 1, note: cNote >= 0 ? String(x[cNote] || '').trim() : '' });
       }
+      if (cuNow > 0) items.cuNow = cuNow; // 단가표에 적힌 당월 내수동가 (예: 18,384)
       return items;
     }
     return null;
@@ -200,8 +202,13 @@
       var removed = before - st.items.length, keys = {};
       st.items.forEach(function (it) { keys[keyOf(it)] = 1; });
       var added = 0; found.forEach(function (it) { if (!keys[keyOf(it)]) { st.items.push(it); keys[keyOf(it)] = 1; added++; } });
+      var cuMsg = '';
+      if (found.cuNow > 0) { // 단가표의 당월 내수동가: 이번 달 칸이 비어 있으면 채운다
+        if (!isFinite(curCu())) { $('wpCu').value = found.cuNow; st.hist[curMonth()] = found.cuNow; cuMsg = ' · 내수동가 ' + fmt(found.cuNow) + '원을 ' + curMonth() + ' 칸에 넣음'; }
+        else if (curCu() !== found.cuNow) cuMsg = ' · <span class="warn">표의 내수동가 ' + fmt(found.cuNow) + '원 ≠ 1번 칸 ' + fmt(curCu()) + '원 (적용 월 확인)</span>';
+      }
       save(); render();
-      $('wpImpMsg').innerHTML = '<b>' + esc(file.name) + '</b> (' + esc(sheet) + ' 시트): ' + esc(vendor) + ' 품목 ' + found.length + '개 읽음' + (replace ? ' · 기존 ' + removed + '개 교체' : '') + ' · 추가 ' + added + '개' + (found[0].type === 'f' ? ' · 기준동가 ' + fmt(found[0].cuBase) + ', 주석가 ' + fmt(found[0].snPrice) : '');
+      $('wpImpMsg').innerHTML = '<b>' + esc(file.name) + '</b> (' + esc(sheet) + ' 시트): ' + esc(vendor) + ' 품목 ' + found.length + '개 읽음' + (replace ? ' · 기존 ' + removed + '개 교체' : '') + ' · 추가 ' + added + '개' + (found[0].type === 'f' ? ' · 기준동가 ' + fmt(found[0].cuBase) + ', 주석가 ' + fmt(found[0].snPrice) : '') + cuMsg;
     };
     fr.readAsArrayBuffer(file);
   }
