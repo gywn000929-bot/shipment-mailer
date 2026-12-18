@@ -9,6 +9,13 @@
 
 ---
 
+## 2026-12-18 · 모든 화면에서 홈으로 (PR #162)
+- 이유: 사용자 요청 "모든 화면에서 홈 갈 수 있도록".
+- js/homelink.js(새 파일): 도구 화면 머리줄에 「🏠 홈」(gj/index.html, ?who= 그대로). 이미 홈 링크가 있는 화면(메일 작성기 탭·인보이스·문구 보관함·차월 현황)과 gj/ 화면(원래 홈 버튼 있음)은 그대로. 버튼 모양이 없는 머리줄(연호·계장님 할 일·내 담당·주간·사용 안내·JST 따라 하기)은 흰 단추로.
+- 22개 화면에 script 추가. 인쇄용(kim-print·my-print)과 넘겨주기 화면(me·mine·balju·gyejang)은 머리줄이 없어 뺌.
+- 테스트: 저장소에 실제로 올라간 weeklist/가 점검을 흐리지 않게 각 e2e에서 weeklist/를 404로.
+- 확인: smoke 통과, 모든 도구·gj 화면에서 홈 링크 보임(Playwright), gj_home·my_dash·weekshare 통과. kim_dash·tool_links는 main에서도 같은 실패(별건).
+
 ## 2026-12-18 · 이번 주 리스트를 계장님 PC에도 (PR #160)
 - 이유: 사용자 요청 "한 번 올려두면 그 주 동안 업로드되어 있으면" → 계장님 PC에서도 보이게. 공개 저장소에 그대로 올리기로 사용자가 결정(비밀번호 잠금 안 함).
 - js/weekfile.js: 받기(화면 열 때 weeklist/current.json 확인 → 이번 주·더 새 것이면 받아 보관), 올리기(GitHub API로 current.xlsx·json을 main에, 토큰은 그 PC에만). weekfile.js v=3.
