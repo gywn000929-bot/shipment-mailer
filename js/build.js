@@ -67,6 +67,28 @@ function readInputs(fileName, wb) {
       }
       if (byFac.size) continue;
     }
+    const hs = headerRowOf(rows, ["거래처품목코드", "출고수량"], 5);
+    if (hs >= 0) {   // 전산 출고(Stock) 원본: 한 파일에 F1·F2·F5가 같이 들어 있다. 공장은 고객주문번호/수주번호 앞 F1·F2·F5로 나누고,
+      // PALLET No가 A(…)인 줄은 이전 주에 나갔는데 처리가 안 된 것이라 실물 재고가 아니므로 뺀다.
+      const hd = rows[hs].map(nsp), cC = hd.indexOf("거래처품목코드"), cQ = hd.indexOf("출고수량"), cN = hd.findIndex((c) => /^품목명/.test(c)),
+        cP = hd.findIndex((c) => /^(PALLETNO|파렛트|팔레트)/.test(c)), cO = ["고객주문번호", "수주번호", "수주처"].map((k) => hd.indexOf(k)).filter((i) => i >= 0);
+      const facOf = (r) => { for (const i of cO) { const m = nsp(r[i]).match(/^F([125])/); if (m) return "F" + m[1]; } return (slotOf(sn, "") || slotOf(fileName.replace(/\.[^.]+$/, ""), "")).slice(0, 2); };
+      const byFac = new Map(); let palOut = 0, noFac = 0;
+      for (const r of rows.slice(hs + 1)) {
+        const cd = clean((r || [])[cC]); if (!isCode(cd)) continue;
+        if (cP >= 0 && /^A\s*\(/i.test(clean(r[cP]))) { palOut++; continue; }
+        const f = facOf(r); if (!/^F[125]$/.test(f)) { noFac++; continue; }
+        if (!byFac.has(f)) byFac.set(f, new Map());
+        const m = byFac.get(f), x = m.get(cd) || { nm: cN >= 0 ? clean(r[cN]) : "", q: 0 }; x.q += toNum(r[cQ]); m.set(cd, x);
+      }
+      const jst = /JST/i.test(sn + fileName);
+      for (const [f, m] of byFac) {
+        const slot = `${f} ${jst ? "JST " : ""}Sto`;
+        const prev = out.findIndex((x) => x.slot === slot); if (prev >= 0) out.splice(prev, 1);
+        out.push({ ...base, kind: "bal", slot, raw: true, stockRaw: true, palOut, noFac, rows: [["FAC", "거래처 품목코드", "품목명", "출고수량 합계"], ...[...m].map(([cd, x]) => [f, cd, x.nm, x.q])], codeCol: 1, valCol: 3 });
+      }
+      if (byFac.size) continue;
+    }
     const hf = headerRowOf(rows, ["FAC", "ITEMCD"], 5);
     if (hf >= 0) {   // 전산 Stock(출고수량 합계) 모양: FAC | ITEM CD | Part Name | Shipped Q'ty. 공장은 FAC 칸으로, Stock/Balance는 머리글·이름으로
       const hd = rows[hf].map(nsp), cF = hd.indexOf("FAC"), cC = hd.indexOf("ITEMCD");
@@ -79,7 +101,7 @@ function readInputs(fileName, wb) {
           const slot = `${f} ${jst ? "JST " : ""}${kind}`;
           const own = facs.length === 1;   // 공장 하나만 든 시트(F1·F2·F5)가 합계 시트보다 먼저
           const prev = out.findIndex((x) => x.slot === slot);
-          if (prev >= 0 && !own) continue;
+          if (prev >= 0 && (!own || out[prev].stockRaw)) continue;   // 출고 원본 시트(A(…) 팔레트를 뺀 것)가 있으면 그것을 쓴다
           if (prev >= 0) out.splice(prev, 1);
           out.push({ ...base, kind: "bal", slot, codeCol: cC, valCol: cV, rows: rows.filter((r, i) => i > hf && nsp((r || [])[cF]) === f) });
         }
@@ -106,10 +128,9 @@ async function addBuildFiles(files) {
 function addWorkbook(name, wb) {
   const got = readInputs(name, wb);
   if (!got.length) { toast(`${name}: 쓸 수 있는 표를 찾지 못했습니다`); return 0; }
-  for (const g of got) {   // 같은 종류·같은 자리는 새 파일로 바꾼다
-    BUILD.inputs = BUILD.inputs.filter((x) => !(x.kind === g.kind && (g.kind === "vendor" || (g.kind === "bal" && g.slot && x.slot === g.slot) || (x.file === g.file && x.sheet === g.sheet))));
-    BUILD.inputs.push(g);
-  }
+  // 같은 종류·같은 자리는 새 파일로 바꾼다. 한 시트에서 나온 여러 자리(Stock 하나에 F1·F2·F5)는 모두 남긴다.
+  const old = BUILD.inputs.filter((x) => !got.some((g) => x.kind === g.kind && (g.kind === "vendor" || (g.kind === "bal" && g.slot ? x.slot === g.slot : x.file === g.file && x.sheet === g.sheet))));
+  BUILD.inputs = [...old, ...got];
   return got.length;
 }
 // 메일 본문의 표를 복사해 붙여넣기: 아웃룩에서 복사하면 HTML 표가 같이 오므로 그것을 먼저 쓰고, 없으면 탭으로 나뉜 글자를 쓴다
@@ -457,7 +478,7 @@ function listFileName() {
 const KIND_KO = { sea: "선박 요청", air: "에어 리포트", bal: "전산 Balance/Stock", vendor: "거래처 표" };
 function renderBuild() {
   const I = BUILD.inputs, saved = currentVendorTable();
-  $("bdList").innerHTML = I.length ? "<tr><th>파일</th><th>시트</th><th>종류</th><th>자리</th></tr>" + I.map((x, i) => `<tr><td>${esc(x.file)}</td><td>${esc(x.sheet)}${x.raw ? " <small>(합계 전 원본 → 품목별로 더함)</small>" : ""}</td><td>${KIND_KO[x.kind]}</td><td>${x.kind === "bal"
+  $("bdList").innerHTML = I.length ? "<tr><th>파일</th><th>시트</th><th>종류</th><th>자리</th></tr>" + I.map((x, i) => `<tr><td>${esc(x.file)}</td><td>${esc(x.sheet)}${x.stockRaw ? ` <small>(출고 원본 → 공장·품목별로 더함${x.palOut ? `, PALLET No A(…) ${x.palOut}줄 뺌` : ""}${x.noFac ? `, 공장 모름 ${x.noFac}줄 뺌` : ""})</small>` : x.raw ? " <small>(합계 전 원본 → 품목별로 더함)</small>" : ""}</td><td>${KIND_KO[x.kind]}</td><td>${x.kind === "bal"
     ? `<select data-b="${i}"><option value="">(골라 주세요)</option>${SLOTS.map((s) => `<option ${s === x.slot ? "selected" : ""}>${s}</option>`).join("")}</select>`
     : x.kind === "sea" && x.noFac ? `<select data-f="${i}"><option value="">(공장을 골라 주세요)</option>${["F1", "F2", "F5"].map((f) => `<option ${f === x.fac ? "selected" : ""}>${f}</option>`).join("")}</select>`
     : x.kind === "sea" ? esc((x.facs || []).join(", ")) : ""}</td></tr>`).join("") : "";

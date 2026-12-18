@@ -177,6 +177,7 @@ python make_drafts.py --ship sample/ship_sample.xlsx --air sample/air_sample.xls
 - 받은 그대로(가공 안 한) 요청 파일도 그대로 넣으면 된다: Fac 열이 없으면 공장은 파일 이름(`…_F1.xlsx`, `F5_VSE_LIST…`)에서, ETD 하나에 1st·2nd… 차수 칸이 있으면 최종(마지막) 차수 칸을 쓰고, TOTAL 열과 `INV` 칸이 붙은 지난 ETD(F5 파일의 20 NOV·27 NOV 등)는 뺀다. 품목코드 `m010-…`/`MO50-…` 표기는 `M010-…`/`M050-…`로 고친다. 파일 이름에 공장이 없으면 "자리" 칸에서 고른다.
 - 12월 1주 받은 파일(F1·F2·F5) 그대로 넣어 확인
 - BALANCE/STOCK: `F1 Bal`, `F2 JST Bal`, `F2 Sto` 같은 이름의 시트(또는 파일 이름)에서 품목 코드로 조회. MAKER가 JST이고 비어 있으면 JST 시트에서 다시 조회
+- STOCK 통합 파일(전산 출고 원본: 품목코드·출고수량·PALLET No·고객주문번호…)은 한 번만 넣으면 된다. 고객주문번호/수주번호 앞의 F1·F2·F5로 공장을 나눠 `F1 Sto`·`F2 Sto`·`F5 Sto`에 각각 넣고, 같은 품목은 더한다. **PALLET No가 `A(…)`인 줄은 이전 주에 나갔는데 처리가 안 된 것이라 STOCK에서 뺀다**(파일 칸에 뺀 줄 수 표시). 같은 파일에 `FAC | ITEM CD | Part Name | Shipped Q'ty` 합계 시트가 같이 있어도 원본 시트를 쓴다. 합계 시트만 넣어도 F1·F2·F5가 모두 들어간다
 - BALANCE 1 = BALANCE + STOCK, B-R = BALANCE 1 − SUM
 - 이번 주 부족 경고: 같은 공장·품목에 첫 ETD 선박 수량과 에어 요청 수량이 둘 다 있고, 그 합이 BALANCE보다 크면 결과 화면에 표로 경고(Balance 파일이 들어온 공장만)
 - 리스트 엑셀 Air 시트의 `Purchase request` 오른쪽에 `선박 {첫 ETD}` 열: 같은 공장·품목의 그 주 선박 수량. 선박+에어가 BALANCE보다 많으면 그 칸을 붉게(메일 작성기는 열 이름으로 읽으므로 영향 없음)
