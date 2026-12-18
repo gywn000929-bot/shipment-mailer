@@ -241,6 +241,6 @@
     $('weClear').addEventListener('click', function () { data = null; render(); });
   }
   W.onChange = render;
-  W.erp = { parseErp: parseErp, seriesOf: seriesOf, sizeOf: sizeOf, priceMonth: priceMonth, compute: compute };
+  W.erp = { parseErp: parseErp, seriesOf: seriesOf, sizeOf: sizeOf, priceMonth: priceMonth, compute: compute, groupKey: groupKey, pickItem: pickItem, candidates: candidates };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

@@ -193,7 +193,7 @@ const ALL_TOOLS = [
   ["chulgo.html", "🚢 출고 점검", "출고 내역 ↔ 리스트"], ["gyejang.html", "📨 리스트 공유 메일", "월요일 리스트 · 에어 업데이트 · 수요일 REMAIN"],
   ["balju.html", "🧮 발주 점검", "선박리스트 + ERP 미납 → 추가 발주"], ["pallet.html", "🧱 파렛트 수량 취합", "업체 × 요일 → 단위별 합계"],
   ["stock.html", "📋 재고 리스트 만들기", "ERP 출고 → 연호 재고리스트 양식"], ["match.html", "🔎 업체 미납 대사", "대아 미납 ↔ 업체 수주서"],
-  ["wire-price.html", "🧮 전선 연동단가 계산", "내수동가 → 품목별 당월 단가"], ["mailbox.html", "✉ 메일 문구 보관함", "양식 + 표 붙여넣기 → 본문"],
+  ["wire-price.html", "🧮 전선 연동단가 계산", "내수동가 → 품목별 당월 단가 · LS 출고단가(USD)"], ["mailbox.html", "✉ 메일 문구 보관함", "양식 + 표 붙여넣기 → 본문"],
   ["tools.html", "🧰 작은 도구", "USD 단가 · 픽업 메일 · 미결 트래커"], ["monthly.html", "📈 차월 선박 요청 현황", "월말 보고 표 · 메일"],
 ];
 $g("allTools").innerHTML = ALL_TOOLS.map(([h, t, ds]) => `<a class="tile" href="${TOOL(N_Q(h))}"><b>${t}</b><span>${escG(ds)}</span></a>`).join("");
