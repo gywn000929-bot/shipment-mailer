@@ -77,7 +77,8 @@ async function ctxAt(browser, meta) {
       await p.evaluate(async (n) => { const b = await (await fetch("sample/ship_sample.xlsx")).arrayBuffer(); await WeekFile.save(new File([b], n), "list"); WeekFile.token("tok123"); }, NAME);
       await p.click("#btnShare");
       await p.waitForFunction(() => document.getElementById("btnShare").textContent.includes("올리기"));
-      must(puts.length === 2 && /weeklist\/current\.xlsx$/.test(puts[0].url) && /weeklist\/current\.json$/.test(puts[1].url), "xlsx·json 두 파일을 올림");
+      must(puts.length === 4 && /weeklist\/current\.xlsx$/.test(puts[0].url) && /weeklist\/current\.json$/.test(puts[1].url), "xlsx·json 두 파일을 올림");
+      must(/weeklist\/history\/\d{4}-\d\d-\d\d\.xlsx$/.test(puts[2].url) && /weeklist\/history\/index\.json$/.test(puts[3].url), "주별 기록에도 같이 남김");
       must(puts.every((x) => x.auth === "Bearer tok123" && x.body.branch === "main"), "이 PC 열쇠로 main에 올림");
       must(Buffer.from(puts[0].body.content, "base64").equals(LIST), "올린 엑셀이 보관한 리스트와 같음");
       const meta = JSON.parse(Buffer.from(puts[1].body.content, "base64").toString("utf8"));
@@ -87,7 +88,7 @@ async function ctxAt(browser, meta) {
       const [fc] = await Promise.all([p.waitForEvent("filechooser"), p.click("#btnShareFile")]);
       await fc.setFiles({ name: "12월 3째주 선박 및 에어리스트의 건.xlsx", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", buffer: LIST });
       await p.waitForFunction(() => document.getElementById("btnShareFile").textContent.includes("파일로 올리기") && !document.getElementById("btnShareFile").disabled);
-      must(puts.length === 2 && Buffer.from(puts[0].body.content, "base64").equals(LIST), "고른 리스트 파일을 그대로 올림");
+      must(puts.length === 4 && Buffer.from(puts[0].body.content, "base64").equals(LIST), "고른 리스트 파일을 그대로 올림");
       const meta2 = JSON.parse(Buffer.from(puts[1].body.content, "base64").toString("utf8"));
       must(meta2.name === "12월 3째주 선박 및 에어리스트의 건.xlsx" && meta2.wk === "2026-12-14", "고른 파일 이름으로 이번 주 리스트가 됨");
       must((await p.evaluate(() => WeekFile.info().name)) === "12월 3째주 선박 및 에어리스트의 건.xlsx", "이 PC에도 그 파일로 보관");
