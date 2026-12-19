@@ -6,7 +6,7 @@
    - 같이 쓰기(2026-12-18, 사용자 결정): 남효주 PC에서 「계장님 PC에도 올리기」를 누르면 그 리스트를 이 저장소(공개)의
      weeklist/current.xlsx · current.json 에 올린다(GitHub 토큰은 그 PC 브라우저에만 저장). 다른 PC는 화면을 열 때
      같은 사이트의 weeklist/current.json 을 보고, 이번 주 것이고 이 PC 것보다 새 것이면 받아서 보관한다.
-     이 두 파일 말고는 PC 밖으로 보내지 않는다.
+     올릴 때 weeklist/history/ 에 주별 기록도 남긴다(ETD 비교용). 이 weeklist/ 파일들 말고는 PC 밖으로 보내지 않는다.
    - 리스트 같지 않은 파일이면 저장하지 않고, 칸 안에 쉬운 말로 알려 준다(원래 화면 동작은 막지 않음).
    저장 이름(바꾸지 않는다): IndexedDB "gj_weekfile" / 저장소 "f" / 키 "list",  localStorage "gj_weekfile_v1"(이름·시각·쓴 곳) */
 "use strict";
@@ -161,15 +161,57 @@
     const r = await gh(path, { method: "PUT", body: JSON.stringify({ message: msg, content: b64, branch: "main", ...(sha ? { sha } : {}) }) });
     if (!r.ok) throw new Error(`올리지 못했습니다 (${r.status}).`);
   }
-  async function push() {   // 이 PC에 보관한 이번 주 리스트를 올린다
+  const b64 = (bytes) => { let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(bin); };
+  const b64json = (o) => btoa(unescape(encodeURIComponent(JSON.stringify(o, null, 1))));
+  async function push() {   // 이 PC에 보관한 이번 주 리스트를 올린다 (주별 기록에도 같이 남김)
     if (!token()) throw new Error("GitHub 열쇠(토큰)가 없습니다.");
     const f = await load(), m = info(); if (!f || !m) throw new Error("이 PC에 보관한 이번 주 리스트가 없습니다. 먼저 리스트를 만들거나 넣어 주세요.");
-    const bytes = new Uint8Array(await f.arrayBuffer()); let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    const bytes = new Uint8Array(await f.arrayBuffer());
     const meta = { wk: m.wk, name: f.name, at: m.at };
-    await putFile(`${DIR}/current.xlsx`, btoa(bin), `이번 주 리스트 올림: ${f.name}`);
-    await putFile(`${DIR}/current.json`, btoa(unescape(encodeURIComponent(JSON.stringify(meta, null, 1)))), `이번 주 리스트 정보: ${f.name}`);
+    await putFile(`${DIR}/current.xlsx`, b64(bytes), `이번 주 리스트 올림: ${f.name}`);
+    await putFile(`${DIR}/current.json`, b64json(meta), `이번 주 리스트 정보: ${f.name}`);
     try { localStorage.setItem(SH, m.at); } catch (e) {}
+    try { await record(f); } catch (e) { console.error(e); }   // 기록은 못 남겨도 이번 주 리스트 올리기는 된 것
     return meta;
+  }
+
+  /* ---- 주별 기록 (2026-12-19): weeklist/history/<주 월요일>.xlsx + index.json [{wk,name,at,file}] ----
+     주는 선박 시트의 첫 ETD(금요일)가 든 주의 월요일. 읽지 못하면 이번 주. ETD 비교 화면(etd.html)이 씀 */
+  const MON = { JAN: 0, FEB: 1, MAR: 2, APR: 3, MAY: 4, JUN: 5, JUL: 6, AUG: 7, SEP: 8, OCT: 9, NOV: 10, DEC: 11 };
+  function etdDate(v) {   // "ETD 25-DEC-26" → Date
+    const m = String(v || "").toUpperCase().match(/(\d{1,2})[-\s]*([A-Z]{3})[A-Z]*[-\s]*(\d{2,4})/); if (!m || !(m[2] in MON)) return null;
+    const y = +m[3] < 100 ? 2000 + +m[3] : +m[3]; return new Date(y, MON[m[2]], +m[1]);
+  }
+  async function listWk(file) {
+    if (typeof XLSX === "undefined") return thisWk();
+    try {
+      const wb = XLSX.read(await file.arrayBuffer(), { type: "array", sheetRows: 20 });
+      const names = [...wb.SheetNames].sort((a, b) => (/선박/.test(b) ? 1 : 0) - (/선박/.test(a) ? 1 : 0));
+      for (const sn of names) for (const r of XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: null })) {
+        const h = (r || []).map(hk); if (!(h.includes("ITEMCD") && h.includes("MAKER"))) continue;
+        const d = h.filter((c) => c.startsWith("ETD")).map(etdDate).filter(Boolean).sort((a, b) => a - b)[0];
+        if (d) return ymd(monday(d));
+      }
+    } catch (e) {}
+    return thisWk();
+  }
+  async function records() {   // 올라가 있는 기록 (새 주가 앞)
+    try { const r = await fetch(`${SITE}${DIR}/history/index.json?t=${Date.now()}`, { cache: "no-store" }); return r.ok ? (await r.json()).sort((a, b) => (a.wk < b.wk ? 1 : -1)) : []; } catch (e) { return []; }
+  }
+  async function record(file, wk) {   // 리스트 파일 하나를 그 주 기록으로 올린다 (같은 주가 있으면 바꿈)
+    if (!token()) throw new Error("GitHub 열쇠(토큰)가 없습니다.");
+    wk = wk || await listWk(file);
+    const at = new Date().toISOString(), path = `history/${wk}.xlsx`;
+    await putFile(`${DIR}/${path}`, b64(new Uint8Array(await file.arrayBuffer())), `주간 리스트 기록: ${file.name}`);
+    const g = await gh(`${DIR}/history/index.json?ref=main`);
+    let list = []; if (g.ok) { try { list = JSON.parse(decodeURIComponent(escape(atob((await g.json()).content.replace(/\s/g, ""))))); } catch (e) { list = []; } }
+    list = list.filter((x) => x.wk !== wk); list.push({ wk, name: file.name, at, file: path }); list.sort((a, b) => (a.wk < b.wk ? 1 : -1));
+    await putFile(`${DIR}/history/index.json`, b64json(list), `주간 리스트 기록 목록: ${file.name}`);
+    return { wk, name: file.name, at, file: path };
+  }
+  async function recordFile(x) {   // 기록 하나를 File 로
+    const r = await fetch(`${SITE}${DIR}/${x.file}?t=${encodeURIComponent(x.at)}`, { cache: "no-store" }); if (!r.ok) throw new Error(`기록을 받지 못했습니다 (${r.status}). 올린 지 1~2분 안이면 잠시 뒤 다시 열어 주세요.`);
+    return new File([await r.blob()], x.name);
   }
   function wire() {
     pull();
@@ -188,5 +230,5 @@
   }
   if (document.readyState === "loading") window.addEventListener("DOMContentLoaded", () => setTimeout(wire, 0)); else setTimeout(wire, 0);
 
-  window.WeekFile = { info, load, save, check, clear, markUsed, thisWk, stamp, pull, push, sharedInfo, token, sharedAt: () => { try { return localStorage.getItem(SH) || ""; } catch (e) { return ""; } } };
+  window.WeekFile = { info, load, save, check, clear, markUsed, thisWk, stamp, pull, push, sharedInfo, token, records, record, recordFile, listWk, etdDate, sharedAt: () => { try { return localStorage.getItem(SH) || ""; } catch (e) { return ""; } } };
 })();

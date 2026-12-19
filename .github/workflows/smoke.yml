@@ -59,3 +59,7 @@ jobs:
         env:
           LC_ALL: C.UTF-8
         run: node tests/weekshare_e2e.js
+      - name: ETD 바뀐 것 보기 · 주별 기록 확인
+        env:
+          LC_ALL: C.UTF-8
+        run: node tests/etd_e2e.js
