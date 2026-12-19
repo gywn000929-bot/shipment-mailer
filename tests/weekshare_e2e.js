@@ -82,6 +82,15 @@ async function ctxAt(browser, meta) {
       must(Buffer.from(puts[0].body.content, "base64").equals(LIST), "올린 엑셀이 보관한 리스트와 같음");
       const meta = JSON.parse(Buffer.from(puts[1].body.content, "base64").toString("utf8"));
       must(meta.wk === "2026-12-14" && meta.name === NAME && !!meta.at, "정보 파일에 주·이름·시각");
+      // 만들어 둔 리스트 파일을 골라 바로 올리기
+      puts.length = 0; p.once("dialog", (d) => d.accept());
+      const [fc] = await Promise.all([p.waitForEvent("filechooser"), p.click("#btnShareFile")]);
+      await fc.setFiles({ name: "12월 3째주 선박 및 에어리스트의 건.xlsx", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", buffer: LIST });
+      await p.waitForFunction(() => document.getElementById("btnShareFile").textContent.includes("파일로 올리기") && !document.getElementById("btnShareFile").disabled);
+      must(puts.length === 2 && Buffer.from(puts[0].body.content, "base64").equals(LIST), "고른 리스트 파일을 그대로 올림");
+      const meta2 = JSON.parse(Buffer.from(puts[1].body.content, "base64").toString("utf8"));
+      must(meta2.name === "12월 3째주 선박 및 에어리스트의 건.xlsx" && meta2.wk === "2026-12-14", "고른 파일 이름으로 이번 주 리스트가 됨");
+      must((await p.evaluate(() => WeekFile.info().name)) === "12월 3째주 선박 및 에어리스트의 건.xlsx", "이 PC에도 그 파일로 보관");
       status = 401; await p.click("#btnShare");
       await p.waitForFunction(() => /열쇠/.test(document.body.innerText) && document.getElementById("btnShare").textContent.includes("올리기"));
       must(/열쇠\(토큰\)가 맞지 않거나/.test(await p.evaluate(() => document.body.innerText)), "열쇠가 틀리면 쉬운 말로 알림");

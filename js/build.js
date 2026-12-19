@@ -571,6 +571,19 @@ function bindShare() {
     catch (e) { console.error(e); toast(String(e.message || e)); }
     finally { b.disabled = false; b.textContent = "☁ 계장님 PC에도 올리기"; shareState(); }
   };
+  // 이미 만들어 둔 리스트 엑셀을 골라 이 PC의 이번 주 리스트로 보관하고 바로 올린다
+  $("btnShareFile").onclick = () => { if (!WeekFile.token() && !askKey()) return; $("shareFile").value = ""; $("shareFile").click(); };
+  $("shareFile").onchange = async (e) => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    if (!/\.xls[xm]?$/i.test(f.name)) { toast("엑셀 파일(.xlsx)만 올릴 수 있습니다."); return; }
+    if (!confirm(`「${f.name}」을 이번 주 리스트로 올릴까요?\n계장님 PC에 올라가 있던 리스트는 이 파일로 바뀝니다.`)) return;
+    const b = $("btnShareFile"); b.disabled = true; b.textContent = "올리는 중…";
+    try {
+      await WeekFile.save(f, "list");
+      const m = await WeekFile.push(); toast(`「${m.name}」을 올렸습니다. 1~2분 뒤 계장님 PC에서 보입니다.`);
+    } catch (err) { console.error(err); toast(String(err.message || err)); }
+    finally { b.disabled = false; b.textContent = "📂 만들어 둔 리스트 파일로 올리기"; shareState(); }
+  };
   window.addEventListener("weekfile", shareState);
   shareState();
 }
